@@ -23,6 +23,23 @@ $ python3 p21_print.py --battery                # charge level
 $ python3 p21_print.py --image label.png        # print an image on the loaded label
 ```
 
+### Firmware updates
+
+Firmware can only be installed through the official Nelko app (Settings →
+Firmware Update), which uses JieLi's OTA channel. The script can at least tell
+you when a newer version exists — the result goes to stdout, so it also works
+from a wrapper or a cron job:
+
+```bash
+$ python3 p21_print.py --check-firmware
+Firmware check: P21 hardware 0.2.2, firmware 4.2.14
+Firmware is up to date.
+```
+
+It posts the versions read by `CONFIG?` to
+`http://app.nelko.net/api/firmware/verify`, the same plain-HTTP endpoint the
+app uses. Pass `--model P22` when checking a P22.
+
 ### macOS
 
 macOS has no `/dev/rfcomm0` (that is a Linux/BlueZ device), so the serial

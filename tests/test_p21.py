@@ -7,6 +7,7 @@ Run from the repository root:
     python -m unittest discover -s tests -t . -v
 """
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -87,6 +88,30 @@ class TestJob(unittest.TestCase):
         self.assertIn(b"DENSITY 15\r\nCLS\r\nBITMAP 0,0,12,320,1,", header)
         self.assertTrue(job.endswith(b"\r\nPRINT 1\r\n"))
         self.assertEqual(len(job), len(header) + len(image) + len(b"\r\nPRINT 1\r\n"))
+
+
+class TestFirmwareCheck(unittest.TestCase):
+    def test_update_available(self):
+        body = json.dumps({
+            "ret": 200, "msg": "success",
+            "data": {"needToUpdate": True, "name": "4.2.15", "content": "fixes",
+                     "remind": None, "versionAttachment": "http://example/fw.bin",
+                     "md5": "abc"},
+        }).encode()
+        data = p.parse_firmware_check(body)
+        self.assertTrue(data["needToUpdate"])
+        self.assertEqual(data["name"], "4.2.15")
+
+    def test_up_to_date(self):
+        body = b'{"ret":200,"msg":"success","data":{"needToUpdate":false}}'
+        self.assertFalse(p.parse_firmware_check(body)["needToUpdate"])
+
+    def test_error_reply(self):
+        with self.assertRaises(IOError):
+            p.parse_firmware_check(b'{"ret":500,"msg":"error","data":null}')
+
+    def test_clean_strips_control_characters(self):
+        self.assertEqual(p._clean("a\x1b[31mb\nc"), "a [31mb c")
 
 
 if __name__ == "__main__":

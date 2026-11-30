@@ -25,14 +25,17 @@ Then, for example:
     p21_print.py --timeout 30            set auto power-off (0, 15, 30 or 60 min)
     p21_print.py --beep off              turn the beep off
     p21_print.py --selftest              print the built-in self-test page
+    p21_print.py --check-firmware        ask Nelko's update server for newer firmware
 """
 
 import argparse
 import asyncio
+import json
 import struct
 import sys
 import threading
 import time
+import urllib.request
 from dataclasses import dataclass
 from enum import IntEnum
 
@@ -69,6 +72,10 @@ AUTO_DEVICE = "auto:"
 # Auto power-off: the TIMER command takes a raw 0..3 byte; CONFIG? reports the same.
 TIMER_TEXT = {0: "Never", 1: "15 minutes", 2: "30 minutes", 3: "60 minutes"}
 MINUTES_TO_TIMER = {0: 0, 15: 1, 30: 2, 60: 3}
+
+# Firmware update check: the endpoint the official app uses (plain HTTP).
+FW_CHECK_URL = "http://app.nelko.net/api/firmware/verify"
+FW_MODEL = "P21"
 
 DEBUG = False
 _port = None               # cached serial connection (see open_port)
@@ -595,6 +602,68 @@ def get_battery(device):
     return parse_battery(_strip(send(device, "BATTERY?"), b"BATTERY ", 2))
 
 
+# --- Firmware update check ----------------------------------------------------
+def _clean(value, limit=400):
+    """Make an untrusted server string safe for one line of terminal output."""
+    text = "" if value is None else str(value)
+    text = "".join(char if char.isprintable() else " " for char in text)
+    return " ".join(text.split())[:limit]
+
+
+def parse_firmware_check(body):
+    """Decode the update server's JSON reply and return its ``data`` dict."""
+    reply = json.loads(body)
+    if not isinstance(reply, dict) or reply.get("ret") != 200:
+        raise IOError(f"unexpected firmware server reply: {_clean(body, 200)}")
+    data = reply.get("data")
+    if not isinstance(data, dict):
+        raise IOError("firmware server reply has no data")
+    return data
+
+
+def check_firmware(config, model=FW_MODEL, timeout=10):
+    """Ask Nelko's update server whether a newer firmware exists.
+
+    This is the check the official app performs: it sends the hardware version,
+    model and current firmware version, and gets back update metadata. The
+    firmware itself can only be installed by the app (JieLi OTA).
+    """
+    payload = json.dumps({
+        "hardwareName": config.hardware_version,
+        "dev": model,
+        "firmwareName": config.firmware_version,
+    }).encode()
+    request = urllib.request.Request(
+        FW_CHECK_URL, data=payload, headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            body = response.read()
+    except OSError as error:
+        raise IOError(f"could not reach the update server: {error}") from error
+    try:
+        return parse_firmware_check(body)
+    except ValueError as error:
+        raise IOError(f"invalid firmware server reply: {error}") from error
+
+
+def print_firmware_check(config, model=FW_MODEL):
+    """Print the firmware update status on stdout; True when up to date."""
+    print(f"Firmware check: {model} hardware {config.hardware_version}, "
+          f"firmware {config.firmware_version}")
+    info = check_firmware(config, model)
+    if not info.get("needToUpdate"):
+        print("Firmware is up to date.")
+        return True
+    print(f"Update available: {_clean(info.get('name')) or 'unknown version'}")
+    for key in ("content", "remind", "versionAttachment", "md5"):
+        value = _clean(info.get(key))
+        if value:
+            print(f"  {key}: {value}")
+    print("Install it with the Nelko app (Settings -> Firmware Update).")
+    return False
+
+
 # --- Image rendering ----------------------------------------------------------
 def image_size(label, dpi):
     """Return the print image size in dots for ``label``.
@@ -718,6 +787,10 @@ def main():
     parser.add_argument("--status", action="store_true", help="show the loaded label roll")
     parser.add_argument("--config", action="store_true", help="show DPI, versions, timer and beep")
     parser.add_argument("--battery", action="store_true", help="show the battery level")
+    parser.add_argument("--check-firmware", action="store_true",
+                        help="check Nelko's update server for newer firmware (needs internet)")
+    parser.add_argument("--model", default=FW_MODEL, metavar="NAME",
+                        help="model name for the firmware check (default %(default)s)")
     parser.add_argument("--timeout", type=int, choices=[0, 15, 30, 60], help="set auto power-off (minutes)")
     parser.add_argument("--beep", choices=["on", "off"], help="turn the beep on or off")
     parser.add_argument("--selftest", action="store_true", help="print the built-in self-test page")
@@ -749,6 +822,12 @@ def main():
             print(get_config(device))
         elif args.battery:
             print(get_battery(device))
+        elif args.check_firmware:
+            try:
+                print_firmware_check(get_config(device), args.model)
+            except IOError as error:
+                print(f"Firmware check failed: {error}")
+                sys.exit(1)
         elif args.timeout is not None:
             send(device, f"TIMER {chr(MINUTES_TO_TIMER[args.timeout])}", reply_len=0)
             print(get_config(device))
