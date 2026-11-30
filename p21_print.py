@@ -25,7 +25,9 @@ Then, for example:
     p21_print.py --timeout 30            set auto power-off (0, 15, 30 or 60 min)
     p21_print.py --beep off              turn the beep off
     p21_print.py --selftest              print the built-in self-test page
-    p21_print.py --check-firmware        ask Nelko's update server for newer firmware
+    p21_print.py --check-firmware        ask Nelko's update server for newer firmware;
+                                         after --image/--test-pattern, print one
+                                         info label when an update exists
 """
 
 import argparse
@@ -703,6 +705,53 @@ def render_image(path, width, height):
     return data.ljust((width // 8) * height, b"\xff")   # pad with white if short
 
 
+FONT_CANDIDATES = (
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/System/Library/Fonts/Helvetica.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+)
+
+
+def _load_font(size):
+    """Load a bold TrueType font, falling back to Pillow's built-in bitmap font."""
+    from PIL import ImageFont
+
+    for path in FONT_CANDIDATES:
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+def render_text(lines, width, height):
+    """Render short text lines black-on-white as the printer's 1-bpp bitmap.
+
+    Picks the largest font size that fits the label, e.g. for the firmware
+    update note. Returns ``width // 8 * height`` bytes (0 = black).
+    """
+    from PIL import ImageDraw
+
+    canvas = Image.new("1", (width, height), 1)      # 1 = white
+    draw = ImageDraw.Draw(canvas)
+    for size in range(28, 9, -1):
+        font = _load_font(size)
+        boxes = [font.getbbox(line) for line in lines]
+        widths = [right - left for left, _top, right, _bottom in boxes]
+        heights = [bottom - top for _left, top, _right, bottom in boxes]
+        gap = max(2, size // 6)
+        total = sum(heights) + gap * (len(lines) - 1)
+        if max(widths) <= width - 8 and total <= height - 16:
+            break
+    top = (height - total) // 2
+    for line, box, line_height in zip(lines, boxes, heights):
+        left, _top, right, _bottom = box
+        draw.text(((width - (right - left)) // 2 - left, top - box[1]),
+                  line, font=font, fill=0)
+        top += line_height + gap
+    return canvas.tobytes()
+
+
 def build_test_pattern(width, height):
     """Return a 1-bpp density test pattern: eight bands of fill levels and line grids."""
     image = Image.new("1", (width, height), 1)        # 1 = white
@@ -739,6 +788,45 @@ def build_job(label, image, width, height, density, copies):
 
 
 # --- High-level actions -------------------------------------------------------
+def wait_ready(device, timeout=20):
+    """Wait until the printer is ready again (e.g. after feeding a label)."""
+    deadline = time.monotonic() + timeout
+    status = get_status(device)
+    while status in (Status.BUSY, Status.FEEDING) and time.monotonic() < deadline:
+        time.sleep(0.5)
+        status = get_status(device)
+    return status
+
+
+def print_firmware_note(device, label, args, config):
+    """Check for a newer firmware and print at most one info label.
+
+    Runs after a print job. A label is only used when an update actually exists;
+    if the check fails (offline) or the printer is not ready, nothing is printed.
+    """
+    try:
+        info = check_firmware(config, args.model, timeout=5)
+    except IOError as error:
+        print(f"Firmware check failed: {error}")
+        return
+    if not info.get("needToUpdate"):
+        print("Firmware is up to date; no firmware label printed.")
+        return
+
+    version = _clean(info.get("name")) or "new version"
+    width, height = image_size(label, config.dpi)
+    lines = ["FIRMWARE", "UPDATE", version,
+             f"from {config.firmware_version}", "install via", "Nelko app"]
+    image = render_text(lines, width, height)
+
+    status = wait_ready(device)
+    if status != Status.READY:
+        print(f"Not printing the firmware label: {describe_status(status)}")
+        return
+    print(f"Firmware {version} available - printing one info label.")
+    send(device, build_job(label, image, width, height, args.density, 1), reply_len=16)
+
+
 def do_print(device, args):
     """Render and print an image or the test pattern on the loaded label."""
     status = get_status(device)
@@ -754,7 +842,8 @@ def do_print(device, args):
         print("No readable label tag; pass the size with --label-size WxL, e.g. --label-size 14x40.")
         return
 
-    width, height = image_size(label, get_config(device).dpi)
+    config = get_config(device)
+    width, height = image_size(label, config.dpi)
     source = "test pattern" if args.test_pattern else args.image
     print(f"Printing {source} at {width}x{height} dots on a {label.width_mm}x{label.length_mm} mm label")
 
@@ -765,6 +854,8 @@ def do_print(device, args):
     if len(reply) == 16 and crc16(reply[:14]) == reply[14:16] and reply[0] != Status.READY:
         print(f"Printer reported: {describe_status(reply[0])}")
     print("Print job sent.")
+    if args.check_firmware:
+        print_firmware_note(device, label, args, config)
 
 
 def main():
@@ -788,7 +879,8 @@ def main():
     parser.add_argument("--config", action="store_true", help="show DPI, versions, timer and beep")
     parser.add_argument("--battery", action="store_true", help="show the battery level")
     parser.add_argument("--check-firmware", action="store_true",
-                        help="check Nelko's update server for newer firmware (needs internet)")
+                        help="check Nelko's update server (needs internet); with a print "
+                             "job, also print one info label when an update exists")
     parser.add_argument("--model", default=FW_MODEL, metavar="NAME",
                         help="model name for the firmware check (default %(default)s)")
     parser.add_argument("--timeout", type=int, choices=[0, 15, 30, 60], help="set auto power-off (minutes)")

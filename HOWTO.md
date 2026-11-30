@@ -29,7 +29,7 @@ Danach alle Befehle aus dem Repo-Ordner mit `.venv/bin/python` aufrufen.
 | `--status` | geladene Rolle: Typ, Größe, Farbe, Paper-Code |
 | `--config` | DPI, Hard-/Firmware, Auto-Off, Beep |
 | `--battery` | Akkustand (beim Laden immer 99 %) |
-| `--check-firmware` | prüft bei Nelko, ob eine neue Firmware verfügbar ist (Internet nötig) |
+| `--check-firmware` | prüft bei Nelko, ob eine neue Firmware verfügbar ist (Internet nötig); mit `--image`/`--test-pattern` wird bei einem Update **ein** Info-Etikett gedruckt |
 | `--model NAME` | Modellname für die Firmware-Prüfung (Standard `P21`) |
 | `--image DATEI` | Bild drucken |
 | `--test-pattern` | Dichtetestmuster (8 Bänder) |
@@ -46,6 +46,7 @@ Danach alle Befehle aus dem Repo-Ordner mit `.venv/bin/python` aufrufen.
 ```bash
 .venv/bin/python p21_print.py --status
 .venv/bin/python p21_print.py --check-firmware
+.venv/bin/python p21_print.py --image test-template.png --check-firmware
 .venv/bin/python p21_print.py --image test-template.png
 .venv/bin/python p21_print.py --image logo.png --density 12 --copies 2
 .venv/bin/python p21_print.py --test-pattern

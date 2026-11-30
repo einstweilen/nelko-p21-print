@@ -7,9 +7,11 @@ Run from the repository root:
     python -m unittest discover -s tests -t . -v
 """
 
+import argparse
 import json
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -112,6 +114,45 @@ class TestFirmwareCheck(unittest.TestCase):
 
     def test_clean_strips_control_characters(self):
         self.assertEqual(p._clean("a\x1b[31mb\nc"), "a [31mb c")
+
+
+class TestFirmwareLabel(unittest.TestCase):
+    def setUp(self):
+        self.label = p.Label(14, 40, 5, p.Color.WHITE, p.Style.GAPPED, "TAG")
+        self.config = p.Config(203, "0.2.2", "4.2.14", 2, True)
+        self.args = argparse.Namespace(model="P21", density=15, copies=5)
+
+    def test_no_label_when_up_to_date(self):
+        with mock.patch.object(p, "check_firmware", return_value={"needToUpdate": False}), \
+             mock.patch.object(p, "send") as send, \
+             mock.patch("builtins.print"):
+            p.print_firmware_note("ble:P21", self.label, self.args, self.config)
+        send.assert_not_called()
+
+    def test_exactly_one_label_when_update_available(self):
+        info = {"needToUpdate": True, "name": "4.2.15"}
+        with mock.patch.object(p, "check_firmware", return_value=info), \
+             mock.patch.object(p, "get_status", return_value=p.Status.READY), \
+             mock.patch.object(p, "send") as send, \
+             mock.patch("builtins.print"):
+            p.print_firmware_note("ble:P21", self.label, self.args, self.config)
+        self.assertEqual(send.call_count, 1)
+        job = send.call_args.args[1]
+        self.assertTrue(job.endswith(b"\r\nPRINT 1\r\n"))   # one copy, even with --copies 5
+
+    def test_no_label_when_printer_not_ready(self):
+        info = {"needToUpdate": True, "name": "4.2.15"}
+        with mock.patch.object(p, "check_firmware", return_value=info), \
+             mock.patch.object(p, "get_status", return_value=p.Status.NO_PAPER), \
+             mock.patch.object(p, "send") as send, \
+             mock.patch("builtins.print"):
+            p.print_firmware_note("ble:P21", self.label, self.args, self.config)
+        send.assert_not_called()
+
+    def test_render_text_size(self):
+        data = p.render_text(["FIRMWARE", "UPDATE", "4.2.15"], 96, 320)
+        self.assertEqual(len(data), 12 * 320)
+        self.assertNotEqual(data, b"\xff" * (12 * 320))
 
 
 if __name__ == "__main__":

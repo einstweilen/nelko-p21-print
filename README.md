@@ -40,6 +40,15 @@ It posts the versions read by `CONFIG?` to
 `http://app.nelko.net/api/firmware/verify`, the same plain-HTTP endpoint the
 app uses. Pass `--model P22` when checking a P22.
 
+Combined with a print job, the check runs after the job and — only when an
+update exists — prints one extra label with the new version, so you cannot miss
+it. Nothing is printed when the printer is already up to date, and the info
+label is always a single copy regardless of `--copies`:
+
+```bash
+$ python3 p21_print.py --image label.png --check-firmware
+```
+
 ### macOS
 
 macOS has no `/dev/rfcomm0` (that is a Linux/BlueZ device), so the serial
