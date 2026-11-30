@@ -26,9 +26,10 @@ $ python3 p21_print.py --image label.png        # print an image on the loaded l
 ### macOS
 
 macOS has no `/dev/rfcomm0` (that is a Linux/BlueZ device), so the serial
-transport cannot be used there. Use the printer's Bluetooth LE channel instead:
-install `bleak` and pass `--ble` (optionally with the printer's name, default
-`P21`):
+transport cannot be used there. Two transports work instead:
+
+**Bluetooth LE** — install `bleak` and pass `--ble` (optionally with the
+printer's name, default `P21`):
 
 ```bash
 $ pip install bleak
@@ -40,11 +41,24 @@ The script writes in `min(MTU-3, 200)`-byte chunks paced at 15 ms. On macOS,
 many small 20-byte writes are silently dropped by CoreBluetooth and print jobs
 never arrive — the larger chunks are what make printing work over BLE.
 
+**Bluetooth Classic via IOBluetooth** — install the PyObjC framework and pass
+`--classic`:
+
+```bash
+$ pip install pyobjc-framework-IOBluetooth
+$ python3 p21_print.py --classic --status
+$ python3 p21_print.py --classic --image label.png
+```
+
+This opens RFCOMM channel 1 directly and hands a whole ~3.9 KB print job to the
+stack in one write, so it is faster than BLE (no scan, no ATT chunking). Both
+transports send exactly the same command bytes and produce identical output.
+
 macOS does create serial nodes for the paired printer (`/dev/tty.P21` and
 `/dev/cu.P21`), but they are not usable: opening them succeeds while no RFCOMM
 session is established, so commands get no answer (verified on `tty` and `cu`).
 CoreBluetooth also identifies devices by a per-host UUID rather than the
-Bluetooth address, which is why the script scans for the name `P21`.
+Bluetooth address, which is why `--ble` scans for the name `P21`.
 
 ## Transport
 

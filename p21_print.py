@@ -11,12 +11,13 @@ images and manage the printer.
 Connect first, e.g.:
     rfcomm connect /dev/rfcomm0 XX:XX:XX:XX:XX:XX
 
-On macOS there is no /dev/rfcomm0: use --ble, which talks to the printer over
-Bluetooth LE (needs `pip install bleak`).
+On macOS there is no /dev/rfcomm0: use --ble (Bluetooth LE, needs `bleak`) or
+--classic (RFCOMM channel 1 via IOBluetooth, needs `pyobjc-framework-IOBluetooth`).
 
 Then, for example:
     p21_print.py --status                show the loaded label roll
     p21_print.py --ble --status          same, over Bluetooth LE (macOS)
+    p21_print.py --classic --status      same, over Bluetooth Classic (macOS)
     p21_print.py --config                show DPI, versions, timer and beep
     p21_print.py --battery               show the battery level
     p21_print.py --image label.png       print an image on the loaded label
@@ -55,6 +56,12 @@ BLE_FF01 = "0000ff01-0000-1000-8000-00805f9b34fb"
 BLE_FF02 = "0000ff02-0000-1000-8000-00805f9b34fb"
 BLE_CHUNK_MAX = 200
 BLE_CHUNK_PAUSE = 0.015
+
+# macOS classic fallback: /dev/tty.P21 never establishes an RFCOMM session, but
+# IOBluetooth can open channel 1 directly (and a whole print job goes out in one
+# write). Needs PyObjC: pip install pyobjc-framework-IOBluetooth.
+IOBT_PREFIX = "iobt:"
+IOBT_CHANNEL = 1
 
 # Auto power-off: the TIMER command takes a raw 0..3 byte; CONFIG? reports the same.
 TIMER_TEXT = {0: "Never", 1: "15 minutes", 2: "30 minutes", 3: "60 minutes"}
@@ -348,17 +355,149 @@ class BlePort:
         self._loop.call_soon_threadsafe(self._loop.stop)
 
 
+_IOBT_DELEGATE = None
+
+
+def _iobt_delegate_class():
+    """Build the IOBluetooth RFCOMM delegate class once (PyObjC, macOS only)."""
+    global _IOBT_DELEGATE
+    if _IOBT_DELEGATE is None:
+        import objc
+        from Foundation import NSObject
+
+        class Delegate(NSObject):
+            def initWithPort_(self, port):
+                self = objc.super(Delegate, self).init()
+                if self is None:
+                    return None
+                self._port = port
+                return self
+
+            def rfcommChannelData_data_length_(self, _channel, data, length):
+                self._port._on_data(bytes(data[:length]))
+
+            def rfcommChannelOpenComplete_status_(self, _channel, status):
+                self._port._open_status = status
+
+            def rfcommChannelClosed_(self, _channel):
+                self._port._closed = True
+
+        _IOBT_DELEGATE = Delegate
+    return _IOBT_DELEGATE
+
+
+class IoBluetoothPort:
+    """Serial-like wrapper around an RFCOMM channel opened via IOBluetooth.
+
+    macOS creates ``/dev/tty.P21`` (and ``/dev/cu.P21``) for the paired printer,
+    but never establishes an RFCOMM session on those nodes, so commands get no
+    answer. Opening channel 1 through the IOBluetooth framework works and is the
+    fastest transport: a full ~3.9 KB print job goes out in one write.
+
+    Needs PyObjC (``pip install pyobjc-framework-IOBluetooth``); macOS only.
+    """
+
+    def __init__(self, name="P21", timeout=1.0):
+        from IOBluetooth import IOBluetoothDevice
+
+        self.name = name
+        self.timeout = timeout
+        self._rx = bytearray()
+        self._lock = threading.Lock()
+        self._closed = False
+        self._open_status = None
+
+        devices = [
+            device for device in IOBluetoothDevice.pairedDevices()
+            if (device.getName() or "").upper() == name.upper()
+        ]
+        if not devices:
+            raise IOError(f"paired Bluetooth device {name!r} not found (pair it first)")
+        self._device = devices[0]
+        self._delegate = _iobt_delegate_class().alloc().initWithPort_(self)
+        status, channel = self._device.openRFCOMMChannelSync_withChannelID_delegate_(
+            None, IOBT_CHANNEL, self._delegate
+        )
+        if status != 0 or channel is None:
+            raise IOError(f"could not open RFCOMM channel {IOBT_CHANNEL} on {name!r} (error {status})")
+        self._channel = channel
+
+    def _pump(self, seconds):
+        """Run the thread's run loop so IOBluetooth callbacks can fire."""
+        from CoreFoundation import CFRunLoopRunInMode, kCFRunLoopDefaultMode
+
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, min(0.05, deadline - time.monotonic()), False)
+
+    def _on_data(self, chunk):
+        with self._lock:
+            self._rx.extend(chunk)
+
+    @property
+    def is_open(self):
+        return self._channel is not None and self._channel.isOpen()
+
+    def reset_input_buffer(self):
+        with self._lock:
+            self._rx.clear()
+
+    def write(self, data):
+        if self._closed:
+            raise IOError("RFCOMM channel closed")
+        data = bytes(data)
+        for start in range(0, len(data), 512):
+            chunk = data[start:start + 512]
+            status = self._channel.writeSync_length_(chunk, len(chunk))
+            if status != 0:
+                raise IOError(f"RFCOMM write failed (error {status})")
+
+    def read(self, size=1):
+        deadline = time.monotonic() + self.timeout
+        while not self._closed and time.monotonic() < deadline:
+            with self._lock:
+                if len(self._rx) >= size:
+                    break
+            self._pump(0.02)
+        with self._lock:
+            data = bytes(self._rx[:size])
+            del self._rx[:size]
+        return data
+
+    def readline(self):
+        deadline = time.monotonic() + self.timeout
+        while not self._closed and time.monotonic() < deadline:
+            with self._lock:
+                if b"\n" in self._rx:
+                    break
+            self._pump(0.02)
+        with self._lock:
+            end = self._rx.find(b"\n") + 1 or len(self._rx)
+            data = bytes(self._rx[:end])
+            del self._rx[:end]
+        return data
+
+    def close(self):
+        if self._channel is not None:
+            self._channel.closeChannel()
+            self._channel = None
+
+
 def open_port(device):
     """Open and cache one connection for the whole run.
 
-    ``device`` is a serial path (Linux: ``/dev/rfcomm0``) or ``ble:NAME`` to use
-    Bluetooth LE (macOS, or any host with ``bleak``). The connection is reused
-    because closing an rfcomm tty can tear down the underlying Bluetooth link.
+    ``device`` is a serial path (Linux: ``/dev/rfcomm0``), ``ble:NAME`` for
+    Bluetooth LE (macOS, or any host with ``bleak``), or ``iobt:NAME`` for
+    Bluetooth Classic via IOBluetooth (macOS). The connection is reused because
+    closing an rfcomm tty can tear down the underlying Bluetooth link.
     """
     global _port
     if _port is None or not _port.is_open:
         if device.startswith(BLE_PREFIX):
             _port = BlePort(device[len(BLE_PREFIX):])
+            time.sleep(0.2)
+        elif device.startswith(IOBT_PREFIX):
+            _port = IoBluetoothPort(device[len(IOBT_PREFIX):])
             time.sleep(0.2)
         else:
             _port = serial.Serial(device, BAUD, timeout=1)
@@ -520,9 +659,13 @@ def main():
     """Parse arguments and run the requested action."""
     parser = argparse.ArgumentParser(description="Print and manage a Nelko P21/P22 label printer.")
     parser.add_argument("--device", default=DEFAULT_DEVICE, help="serial device (default %(default)s)")
-    parser.add_argument("--ble", nargs="?", const="P21", metavar="NAME",
-                        help="use Bluetooth LE instead of a serial port (macOS); "
-                             "optional printer name, default P21")
+    transport = parser.add_mutually_exclusive_group()
+    transport.add_argument("--ble", nargs="?", const="P21", metavar="NAME",
+                           help="use Bluetooth LE instead of a serial port (macOS); "
+                                "optional printer name, default P21")
+    transport.add_argument("--classic", nargs="?", const="P21", metavar="NAME",
+                           help="use Bluetooth Classic RFCOMM via IOBluetooth (macOS); "
+                                "optional printer name, default P21")
     parser.add_argument("--image", help="image file to print on the loaded label")
     parser.add_argument("--test-pattern", action="store_true", help="print a 1-bit density test pattern")
     parser.add_argument("--density", type=int, default=15, help="print darkness 1-15 (default 15)")
@@ -544,7 +687,12 @@ def main():
 
     global DEBUG
     DEBUG = args.debug
-    device = f"{BLE_PREFIX}{args.ble}" if args.ble else args.device
+    if args.ble:
+        device = f"{BLE_PREFIX}{args.ble}"
+    elif args.classic:
+        device = f"{IOBT_PREFIX}{args.classic}"
+    else:
+        device = args.device
 
     try:
         if args.image or args.test_pattern:

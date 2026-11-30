@@ -4,3 +4,5 @@ pyserial>=3.5
 crc>=7.1.0
 # Bluetooth LE transport (--ble; needed on macOS)
 bleak>=0.22
+# Bluetooth Classic transport via IOBluetooth (--classic; macOS only)
+pyobjc-framework-IOBluetooth>=10; sys_platform == "darwin"
