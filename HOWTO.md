@@ -71,6 +71,7 @@ Danach alle Befehle aus dem Repo-Ordner mit `.venv/bin/python` aufrufen.
 - **Beep bei jedem Aufruf** → normal: der Drucker piept beim Verbindungsauf- und -abbau.
 - **Nur eine Verbindung** → App/anderes Gerät trennen; die LE-Seite wirbt nur, wenn kein Classic-Link steht.
 - **„Print job sent“ aber kein Druck** → `--status` prüfen (Papier, Deckel), Etikett ansehen; BLE ggf. mit `--classic` wiederholen.
+- **Auto-Off** kennt nur `0/15/30/60` Minuten. 5 Minuten sind in der Firmware nicht vorgesehen; undokumentierte Werte können den Drucker zum Abschalten/Absturz bringen.
 - **USB-C** ist nur Laden + `ERROR0`, kein Druckkanal.
 
 ## Offline-Tests
