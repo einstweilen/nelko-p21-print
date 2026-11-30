@@ -40,6 +40,12 @@ The script writes in `min(MTU-3, 200)`-byte chunks paced at 15 ms. On macOS,
 many small 20-byte writes are silently dropped by CoreBluetooth and print jobs
 never arrive — the larger chunks are what make printing work over BLE.
 
+macOS does create serial nodes for the paired printer (`/dev/tty.P21` and
+`/dev/cu.P21`), but they are not usable: opening them succeeds while no RFCOMM
+session is established, so commands get no answer (verified on `tty` and `cu`).
+CoreBluetooth also identifies devices by a per-host UUID rather than the
+Bluetooth address, which is why the script scans for the name `P21`.
+
 ## Transport
 
 One line-based command protocol is reachable over two Bluetooth transports. The printer appears
@@ -105,9 +111,10 @@ the answer arrives as a notification on `ff01`, byte-for-byte identical to the s
 
 `ff03` is a credit-based flow-control channel: when notifications are enabled the printer sends
 `01 NN` ("you may send NN more packets", NN = 7 initially) and `02 LL LL` (little-endian payload
-size per packet, 127 bytes). A 20-byte-per-write print job paced at ~12 ms per write prints fine
-without managing credits. Pipelining many commands at once is unreliable — send one command at a
-time and wait for its answer.
+size per packet, 127 bytes). On Linux/BlueZ a 20-byte-per-write print job paced at ~12 ms per
+write prints fine without managing credits; macOS/CoreBluetooth needs the larger chunks described
+in [macOS](#macos). Pipelining many commands at once is unreliable — send one command at a time
+and wait for its answer.
 
 ## Commands
 
