@@ -23,6 +23,23 @@ $ python3 p21_print.py --battery                # charge level
 $ python3 p21_print.py --image label.png        # print an image on the loaded label
 ```
 
+### macOS
+
+macOS has no `/dev/rfcomm0` (that is a Linux/BlueZ device), so the serial
+transport cannot be used there. Use the printer's Bluetooth LE channel instead:
+install `bleak` and pass `--ble` (optionally with the printer's name, default
+`P21`):
+
+```bash
+$ pip install bleak
+$ python3 p21_print.py --ble --status
+$ python3 p21_print.py --ble --image label.png
+```
+
+The script writes in `min(MTU-3, 200)`-byte chunks paced at 15 ms. On macOS,
+many small 20-byte writes are silently dropped by CoreBluetooth and print jobs
+never arrive — the larger chunks are what make printing work over BLE.
+
 ## Transport
 
 One line-based command protocol is reachable over two Bluetooth transports. The printer appears

@@ -2,3 +2,5 @@ packaging>=24.0
 pillow>=11.0.0
 pyserial>=3.5
 crc>=7.1.0
+# Bluetooth LE transport (--ble; needed on macOS)
+bleak>=0.22

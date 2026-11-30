@@ -11,8 +11,12 @@ images and manage the printer.
 Connect first, e.g.:
     rfcomm connect /dev/rfcomm0 XX:XX:XX:XX:XX:XX
 
+On macOS there is no /dev/rfcomm0: use --ble, which talks to the printer over
+Bluetooth LE (needs `pip install bleak`).
+
 Then, for example:
     p21_print.py --status                show the loaded label roll
+    p21_print.py --ble --status          same, over Bluetooth LE (macOS)
     p21_print.py --config                show DPI, versions, timer and beep
     p21_print.py --battery               show the battery level
     p21_print.py --image label.png       print an image on the loaded label
@@ -23,8 +27,10 @@ Then, for example:
 """
 
 import argparse
+import asyncio
 import struct
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from enum import IntEnum
@@ -38,6 +44,17 @@ DEFAULT_DEVICE = "/dev/rfcomm0"
 DEFAULT_DPI = 203          # the printer's real DPI is read from CONFIG?
 HEAD_WIDTH_MM = 12         # the thermal head is 96 dots = 12 mm wide at 203 DPI;
                            # a wider bitmap is clipped by the head.
+
+# Bluetooth LE fallback (macOS has no /dev/rfcomm0). Commands go to ff02 and
+# replies arrive as notifications on ff01. macOS/CoreBluetooth delivers large
+# writes far more reliably than many small ones: with 20-byte chunks at 12 ms
+# print jobs were silently dropped, while min(MTU-3, 200) bytes at 15 ms print
+# fine (verified on a P21).
+BLE_PREFIX = "ble:"
+BLE_FF01 = "0000ff01-0000-1000-8000-00805f9b34fb"
+BLE_FF02 = "0000ff02-0000-1000-8000-00805f9b34fb"
+BLE_CHUNK_MAX = 200
+BLE_CHUNK_PAUSE = 0.015
 
 # Auto power-off: the TIMER command takes a raw 0..3 byte; CONFIG? reports the same.
 TIMER_TEXT = {0: "Never", 1: "15 minutes", 2: "30 minutes", 3: "60 minutes"}
@@ -102,6 +119,8 @@ def _safe_enum(enum_cls, value, default):
 
 def describe_status(byte):
     """Human-readable text for a status byte (falls back to hex for unknown codes)."""
+    if byte is None:
+        return "No response (printer off, out of range, or wrong device)"
     try:
         return str(Status(byte))
     except ValueError:
@@ -203,9 +222,13 @@ def parse_battery(payload):
 
 def parse_label(block):
     """Decode the 16-byte `ESC ! o` block (see README 'Label block')."""
-    if len(block) != 16 or crc16(block[:14]) != block[14:16]:
+    if len(block) != 16:
         if DEBUG:
-            print(f"  (bad/again label block: {block.hex()})")
+            print(f"  (short/again label block: {block.hex()})")
+        return Label(0, 0, 5, Color.UNKNOWN, Style.CONTINUOUS, "")
+    if crc16(block[:14]) != block[14:16]:
+        if DEBUG:
+            print(f"  (bad label block CRC: {block.hex()})")
     fmt = block[3] >> 4                      # tag format version (high nibble of byte 3)
     # byte 7 is the paper type; for format >= 2 its high nibble is cable orientation.
     style_byte = block[7] & 0x0F if fmt >= 2 else block[7]
@@ -221,17 +244,125 @@ def parse_label(block):
     )
 
 
-# --- Serial I/O ---------------------------------------------------------------
-def open_port(device):
-    """Open and cache one serial connection for the whole run.
+# --- Serial / BLE I/O ---------------------------------------------------------
+class BlePort:
+    """Serial-like wrapper around the printer's Bluetooth LE GATT channel.
 
-    The connection is reused because closing an rfcomm tty can tear down the
-    underlying Bluetooth link.
+    Only implements the small part of pyserial's API that ``send`` uses, so the
+    rest of the script works unchanged. Commands are written to ``ff02`` and
+    replies arrive as notifications on ``ff01``; both are buffered here. Used
+    with ``ble:NAME`` device strings (e.g. ``ble:P21``) - this is the only
+    transport on macOS, which has no ``/dev/rfcomm0``.
+
+    BLE needs the optional ``bleak`` package (``pip install bleak``).
+    """
+
+    def __init__(self, name="P21", timeout=1.0):
+        self.name = name
+        self.timeout = timeout
+        self._buffer = bytearray()
+        self._reply = threading.Condition()
+        self._client = None
+        self._chunk = 20
+        self._loop = asyncio.new_event_loop()
+        threading.Thread(target=self._loop.run_forever, daemon=True).start()
+        self._run(self._connect())
+
+    def _run(self, coro, timeout=30):
+        """Run a coroutine on the background loop and wait for its result."""
+        return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
+
+    async def _connect(self):
+        from bleak import BleakClient, BleakScanner
+
+        device = await BleakScanner.find_device_by_filter(
+            lambda found, _adv: (found.name or "").upper() == self.name.upper(),
+            timeout=15,
+        )
+        if device is None:
+            raise IOError(f"BLE device {self.name!r} not found (is the printer on?)")
+        self._client = BleakClient(device)
+        await self._client.connect()
+        await self._client.start_notify(BLE_FF01, self._on_notify)
+        # Large writes are what actually get through on macOS; small ones are
+        # dropped. Clamp to the negotiated MTU where the stack reports one.
+        mtu = getattr(self._client, "mtu_size", 23) or 23
+        self._chunk = max(20, min(mtu - 3, BLE_CHUNK_MAX))
+
+    def _on_notify(self, _sender, data):
+        with self._reply:
+            self._buffer.extend(data)
+            self._reply.notify_all()
+
+    @property
+    def is_open(self):
+        return bool(self._client and self._client.is_connected)
+
+    def reset_input_buffer(self):
+        with self._reply:
+            self._buffer.clear()
+
+    def write(self, data):
+        self._run(self._write(bytes(data)))
+
+    async def _write(self, data):
+        for start in range(0, len(data), self._chunk):
+            await self._client.write_gatt_char(
+                BLE_FF02, data[start:start + self._chunk], response=False
+            )
+            await asyncio.sleep(BLE_CHUNK_PAUSE)
+
+    def read(self, size=1):
+        """Return up to ``size`` buffered bytes, waiting at most ``timeout``."""
+        deadline = time.monotonic() + self.timeout
+        with self._reply:
+            while len(self._buffer) < size:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                self._reply.wait(remaining)
+            data = bytes(self._buffer[:size])
+            del self._buffer[:size]
+            return data
+
+    def readline(self):
+        """Return buffered bytes up to and including the next newline."""
+        deadline = time.monotonic() + self.timeout
+        with self._reply:
+            while b"\n" not in self._buffer:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                self._reply.wait(remaining)
+            end = self._buffer.find(b"\n") + 1 or len(self._buffer)
+            data = bytes(self._buffer[:end])
+            del self._buffer[:end]
+            return data
+
+    def close(self):
+        if self._client is not None:
+            try:
+                self._run(self._client.disconnect(), timeout=5)
+            except Exception:
+                pass
+        self._loop.call_soon_threadsafe(self._loop.stop)
+
+
+def open_port(device):
+    """Open and cache one connection for the whole run.
+
+    ``device`` is a serial path (Linux: ``/dev/rfcomm0``) or ``ble:NAME`` to use
+    Bluetooth LE (macOS, or any host with ``bleak``). The connection is reused
+    because closing an rfcomm tty can tear down the underlying Bluetooth link.
     """
     global _port
     if _port is None or not _port.is_open:
-        _port = serial.Serial(device, BAUD, timeout=1)
-        time.sleep(0.5)
+        if device.startswith(BLE_PREFIX):
+            _port = BlePort(device[len(BLE_PREFIX):])
+            time.sleep(0.2)
+        else:
+            _port = serial.Serial(device, BAUD, timeout=1)
+            time.sleep(0.5)
     return _port
 
 
@@ -389,6 +520,9 @@ def main():
     """Parse arguments and run the requested action."""
     parser = argparse.ArgumentParser(description="Print and manage a Nelko P21/P22 label printer.")
     parser.add_argument("--device", default=DEFAULT_DEVICE, help="serial device (default %(default)s)")
+    parser.add_argument("--ble", nargs="?", const="P21", metavar="NAME",
+                        help="use Bluetooth LE instead of a serial port (macOS); "
+                             "optional printer name, default P21")
     parser.add_argument("--image", help="image file to print on the loaded label")
     parser.add_argument("--test-pattern", action="store_true", help="print a 1-bit density test pattern")
     parser.add_argument("--density", type=int, default=15, help="print darkness 1-15 (default 15)")
@@ -410,7 +544,7 @@ def main():
 
     global DEBUG
     DEBUG = args.debug
-    device = args.device
+    device = f"{BLE_PREFIX}{args.ble}" if args.ble else args.device
 
     try:
         if args.image or args.test_pattern:
@@ -431,8 +565,13 @@ def main():
         elif args.selftest:
             print("Printing self-test page...")
             send(device, "SELFTEST", reply_len=0)
-    except (serial.SerialException, IOError) as error:
+    except (serial.SerialException, IOError, OSError) as error:
         print(f"Error talking to the printer: {error}")
+        sys.exit(1)
+    except Exception as error:      # bleak raises its own exception types
+        print(f"Error talking to the printer: {error}")
+        if DEBUG:
+            raise
         sys.exit(1)
 
 
