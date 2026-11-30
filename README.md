@@ -1,8 +1,13 @@
 > [!NOTE]
-> **This is a fork with additions.** It adds macOS support (Bluetooth Classic
-> and LE) and a firmware update check to the upstream project. Everything new
+> **This is a fork with additions.** It adds **macOS support** (Bluetooth Classic
+> and LE) and a **firmware update check** to the upstream project. Everything new
 > is grouped under [Fork additions](#fork-additions-for-macos); the protocol
-> documentation below is upstream's and unchanged. Part of the fork was written
+> documentation below is by **[Merlin Schumacher](https://github.com/merlinschumacher)** and unchanged.<br>
+> 
+> [**Spickzettel** – von macOS auf dem Nelko P21 drucken](HOWTO_deu.md)<br>
+> [**Cheat sheet** – printing with a Nelko P21 from macOS](HOWTO_eng.md)
+> 
+> Part of the fork was written
 > with **DeepSeek** as an AI coding assistant — see the
 > [AI disclaimer](#disclaimer-regarding-ai-assistance).
 
