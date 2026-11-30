@@ -1,3 +1,11 @@
+> [!NOTE]
+> **This is a fork with additions.** It adds macOS support (Bluetooth Classic
+> and LE) and a firmware update check to the upstream project. Everything new
+> is grouped under [Fork additions](#fork-additions-for-macos); the protocol
+> documentation below is upstream's and unchanged. Part of the fork was written
+> with **DeepSeek** as an AI coding assistant — see the
+> [AI disclaimer](#disclaimer-regarding-ai-assistance).
+
 # Nelko P21 label printer — protocol and hardware notes
 
 The Nelko P21 is a small Bluetooth thermal label printer. This repository documents its
@@ -9,14 +17,6 @@ on a 14 × 40 mm label.
 The **Nelko P22 uses the same command protocol and data formats** — it is the same printer
 firmware family and differs only in label geometry and version numbering, so everything below
 applies to it too.
-
-> [!NOTE]
-> **This is a fork with additions.** It adds macOS support (Bluetooth Classic
-> and LE) and a firmware update check to the upstream project. Everything new
-> is grouped under [Fork additions](#fork-additions-for-macos); the protocol
-> documentation below is upstream's and unchanged. Part of the fork was written
-> with **DeepSeek** as an AI coding assistant — see the
-> [AI disclaimer](#disclaimer-regarding-ai-assistance).
 
 ## Script usage
 
