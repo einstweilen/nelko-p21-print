@@ -10,11 +10,21 @@ The **Nelko P22 uses the same command protocol and data formats** — it is the 
 firmware family and differs only in label geometry and version numbering, so everything below
 applies to it too.
 
+> [!NOTE]
+> **This is a fork with additions.** It adds macOS support (Bluetooth Classic
+> and LE) and a firmware update check to the upstream project. Everything new
+> is grouped under [Fork additions](#fork-additions); the protocol
+> documentation below is upstream's and unchanged. Part of the fork was written
+> with **DeepSeek** as an AI coding assistant — see
+> [AI assistance](#ai-assistance).
+
 ## Script usage
 
 Pair the printer and open an RFCOMM connection (see [Bluetooth Classic](#bluetooth-classic-spp--rfcomm)
 below), create a virtualenv, install `requirements.txt` with `pip`, and run `p21_print.py` — it
-prints a help screen on start. Common uses:
+prints a help screen on start. On macOS there is no RFCOMM node — see
+[Fork additions](#fork-additions) for the two transports available there.
+Common uses:
 
 ```bash
 $ python3 p21_print.py --status                 # loaded roll: type, size, colour, paper code
@@ -22,6 +32,23 @@ $ python3 p21_print.py --config                 # DPI, versions, timer, beep
 $ python3 p21_print.py --battery                # charge level
 $ python3 p21_print.py --image label.png        # print an image on the loaded label
 ```
+
+## Fork additions
+
+This fork lives at
+[einstweilen/nelko-p21-print](https://github.com/einstweilen/nelko-p21-print).
+Everything in this section is added by the fork and is not part of the upstream
+project; the protocol documentation outside it is upstream's, apart from one
+macOS note in the BLE paragraph under
+[Bluetooth LE](#bluetooth-le).
+
+| Addition | Use |
+|---|---|
+| macOS Bluetooth Classic transport (IOBluetooth, RFCOMM channel 1) | `--classic [NAME]`, or no transport flag on macOS |
+| macOS Bluetooth LE transport (bleak, GATT `ff02`) | `--ble [NAME]` |
+| Firmware update check against Nelko's update server | `--check-firmware`, `--model NAME` |
+| One info label after a print job when an update exists | `--image … --check-firmware` |
+| Offline test suite (19 tests, no printer needed) | `.venv/bin/python -m unittest discover -s tests -t . -v` |
 
 ### Firmware updates
 
@@ -87,6 +114,26 @@ macOS does create serial nodes for the paired printer (`/dev/tty.P21` and
 session is established, so commands get no answer (verified on `tty` and `cu`).
 CoreBluetooth also identifies devices by a per-host UUID rather than the
 Bluetooth address, which is why `--ble` scans for the name `P21`.
+
+## AI assistance
+
+Parts of this fork were written with **DeepSeek** as an AI coding assistant:
+the `deepseek-flash` model, used through the DeepSeek Harness coding agent.
+This covers:
+
+- the macOS transports in `p21_print.py` (`BlePort`, `IoBluetoothPort` and the
+  automatic Classic/BLE fallback),
+- the firmware update check (`--check-firmware`, `--model`) and the info label
+  printed after a print job,
+- the offline tests in `tests/`, the German `HOWTO.md` and the fork-specific
+  parts of this README.
+
+The changes were tested on a real Nelko P21 (hardware 0.2.2, firmware 4.2.14):
+`--status`, `--config`, `--battery`, and print jobs over both Classic and BLE.
+The firmware info label has so far only been validated offline, because no
+firmware update was available to trigger it. The upstream protocol
+documentation and the upstream parts of the script were not AI-generated;
+decisions and responsibility for this fork remain with its maintainer.
 
 ## Transport
 
