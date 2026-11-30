@@ -1,5 +1,7 @@
 # Spickzettel – Nelko P21 von macOS drucken
 
+*English version: [HOWTO_eng.md](HOWTO_eng.md)*
+
 ## Einmal einrichten
 
 ```bash

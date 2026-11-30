@@ -13,17 +13,17 @@ applies to it too.
 > [!NOTE]
 > **This is a fork with additions.** It adds macOS support (Bluetooth Classic
 > and LE) and a firmware update check to the upstream project. Everything new
-> is grouped under [Fork additions](#fork-additions); the protocol
+> is grouped under [Fork additions](#fork-additions-for-macos); the protocol
 > documentation below is upstream's and unchanged. Part of the fork was written
-> with **DeepSeek** as an AI coding assistant — see
-> [AI assistance](#ai-assistance).
+> with **DeepSeek** as an AI coding assistant — see the
+> [AI disclaimer](#disclaimer-regarding-ai-assistance).
 
 ## Script usage
 
 Pair the printer and open an RFCOMM connection (see [Bluetooth Classic](#bluetooth-classic-spp--rfcomm)
 below), create a virtualenv, install `requirements.txt` with `pip`, and run `p21_print.py` — it
 prints a help screen on start. On macOS there is no RFCOMM node — see
-[Fork additions](#fork-additions) for the two transports available there.
+[Fork additions](#fork-additions-for-macos) for the two transports available there.
 Common uses:
 
 ```bash
@@ -33,7 +33,7 @@ $ python3 p21_print.py --battery                # charge level
 $ python3 p21_print.py --image label.png        # print an image on the loaded label
 ```
 
-## Fork additions
+## Fork additions for macOS
 
 This fork lives at
 [einstweilen/nelko-p21-print](https://github.com/einstweilen/nelko-p21-print).
@@ -115,7 +115,7 @@ session is established, so commands get no answer (verified on `tty` and `cu`).
 CoreBluetooth also identifies devices by a per-host UUID rather than the
 Bluetooth address, which is why `--ble` scans for the name `P21`.
 
-## AI assistance
+## DISCLAIMER regarding AI assistance
 
 Parts of this fork were written with **DeepSeek** as an AI coding assistant:
 the `deepseek-flash` model, used through the DeepSeek Harness coding agent.
@@ -125,8 +125,8 @@ This covers:
   automatic Classic/BLE fallback),
 - the firmware update check (`--check-firmware`, `--model`) and the info label
   printed after a print job,
-- the offline tests in `tests/`, the German `HOWTO.md` and the fork-specific
-  parts of this README.
+- the offline tests in `tests/`, the German `HOWTO_deu.md`, the English
+  `HOWTO_eng.md` and the fork-specific parts of this README.
 
 The changes were tested on a real Nelko P21 (hardware 0.2.2, firmware 4.2.14):
 `--status`, `--config`, `--battery`, and print jobs over both Classic and BLE.
