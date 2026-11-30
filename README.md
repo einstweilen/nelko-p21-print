@@ -26,7 +26,9 @@ $ python3 p21_print.py --image label.png        # print an image on the loaded l
 ### macOS
 
 macOS has no `/dev/rfcomm0` (that is a Linux/BlueZ device), so the serial
-transport cannot be used there. Two transports work instead:
+transport cannot be used there. With no transport flag the script uses Bluetooth
+Classic when the printer is paired and falls back to BLE; `--classic` and
+`--ble` force one of the two. Both work as follows:
 
 **Bluetooth LE** — install `bleak` and pass `--ble` (optionally with the
 printer's name, default `P21`):

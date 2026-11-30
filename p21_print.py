@@ -63,6 +63,9 @@ BLE_CHUNK_PAUSE = 0.015
 IOBT_PREFIX = "iobt:"
 IOBT_CHANNEL = 1
 
+# On macOS, no transport flag means "pick the best one" (Classic, else BLE).
+AUTO_DEVICE = "auto:"
+
 # Auto power-off: the TIMER command takes a raw 0..3 byte; CONFIG? reports the same.
 TIMER_TEXT = {0: "Never", 1: "15 minutes", 2: "30 minutes", 3: "60 minutes"}
 MINUTES_TO_TIMER = {0: 0, 15: 1, 30: 2, 60: 3}
@@ -280,14 +283,20 @@ class BlePort:
         return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
 
     async def _connect(self):
-        from bleak import BleakClient, BleakScanner
+        try:
+            from bleak import BleakClient, BleakScanner
+        except ImportError as error:
+            raise IOError("Bluetooth LE needs the 'bleak' package: pip install bleak") from error
 
         device = await BleakScanner.find_device_by_filter(
             lambda found, _adv: (found.name or "").upper() == self.name.upper(),
             timeout=15,
         )
         if device is None:
-            raise IOError(f"BLE device {self.name!r} not found (is the printer on?)")
+            raise IOError(
+                f"BLE device {self.name!r} not found - is the printer on? "
+                "It only advertises LE while no Classic link is up."
+            )
         self._client = BleakClient(device)
         await self._client.connect()
         await self._client.start_notify(BLE_FF01, self._on_notify)
@@ -398,7 +407,15 @@ class IoBluetoothPort:
     """
 
     def __init__(self, name="P21", timeout=1.0):
-        from IOBluetooth import IOBluetoothDevice
+        if sys.platform != "darwin":
+            raise IOError("--classic (IOBluetooth) only works on macOS")
+        try:
+            from IOBluetooth import IOBluetoothDevice
+        except ImportError as error:
+            raise IOError(
+                "Bluetooth Classic needs PyObjC: "
+                "pip install pyobjc-framework-IOBluetooth"
+            ) from error
 
         self.name = name
         self.timeout = timeout
@@ -412,7 +429,9 @@ class IoBluetoothPort:
             if (device.getName() or "").upper() == name.upper()
         ]
         if not devices:
-            raise IOError(f"paired Bluetooth device {name!r} not found (pair it first)")
+            raise IOError(
+                f"no paired device {name!r} - pair the printer in System Settings > Bluetooth first"
+            )
         self._device = devices[0]
         self._delegate = _iobt_delegate_class().alloc().initWithPort_(self)
         status, channel = self._device.openRFCOMMChannelSync_withChannelID_delegate_(
@@ -483,17 +502,41 @@ class IoBluetoothPort:
             self._channel = None
 
 
+def _open_auto_port():
+    """Connect on macOS without an explicit transport: Classic first, then BLE."""
+    try:
+        port = IoBluetoothPort("P21")
+        if DEBUG:
+            print("  (auto transport: Bluetooth Classic)")
+        return port
+    except Exception as classic_error:
+        try:
+            port = BlePort("P21")
+            if DEBUG:
+                print("  (auto transport: Bluetooth LE)")
+            return port
+        except Exception as ble_error:
+            raise IOError(
+                f"no printer reachable. Classic: {classic_error}. BLE: {ble_error}. "
+                "Check that it is on and paired/charged."
+            ) from ble_error
+
+
 def open_port(device):
     """Open and cache one connection for the whole run.
 
     ``device`` is a serial path (Linux: ``/dev/rfcomm0``), ``ble:NAME`` for
-    Bluetooth LE (macOS, or any host with ``bleak``), or ``iobt:NAME`` for
-    Bluetooth Classic via IOBluetooth (macOS). The connection is reused because
-    closing an rfcomm tty can tear down the underlying Bluetooth link.
+    Bluetooth LE (macOS, or any host with ``bleak``), ``iobt:NAME`` for
+    Bluetooth Classic via IOBluetooth (macOS), or ``auto:`` to try Classic
+    first and fall back to BLE (the macOS default). The connection is reused
+    because closing an rfcomm tty can tear down the underlying Bluetooth link.
     """
     global _port
     if _port is None or not _port.is_open:
-        if device.startswith(BLE_PREFIX):
+        if device == AUTO_DEVICE:
+            _port = _open_auto_port()
+            time.sleep(0.2)
+        elif device.startswith(BLE_PREFIX):
             _port = BlePort(device[len(BLE_PREFIX):])
             time.sleep(0.2)
         elif device.startswith(IOBT_PREFIX):
@@ -691,8 +734,10 @@ def main():
         device = f"{BLE_PREFIX}{args.ble}"
     elif args.classic:
         device = f"{IOBT_PREFIX}{args.classic}"
-    else:
+    elif args.device != DEFAULT_DEVICE or sys.platform != "darwin":
         device = args.device
+    else:
+        device = AUTO_DEVICE          # macOS: Classic first, then BLE
 
     try:
         if args.image or args.test_pattern:
