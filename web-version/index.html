@@ -3166,6 +3166,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   let editorCanvas = null;
   let frameObject = null;
   let themeObject = null;
+  let passepartoutObject = null;
   const FRAME_X_PAD = 44;
   let calX = 0;
   let calY = 16;
@@ -4158,7 +4159,39 @@ if (new URLSearchParams(location.search).has('selftest')) {
 
   function reorderBackground() {
     if (themeObject) editorCanvas.moveTo(themeObject, 0);
-    if (frameObject) editorCanvas.moveTo(frameObject, themeObject ? 1 : 0);
+    if (passepartoutObject) editorCanvas.moveTo(passepartoutObject, themeObject ? 1 : 0);
+    if (frameObject) {
+      editorCanvas.moveTo(frameObject, themeObject ? (passepartoutObject ? 2 : 1) : 0);
+    }
+  }
+
+  function updatePassepartout() {
+    if (passepartoutObject) {
+      editorCanvas.remove(passepartoutObject);
+      passepartoutObject = null;
+    }
+    if (!themeObject || !frameObject) {
+      reorderBackground();
+      editorCanvas.renderAll();
+      return;
+    }
+    const insetX = 48;
+    const insetY = 4;
+    const fill = '#ffffff';
+    const strips = [
+      new fabric.Rect({ left: 0, top: 0, width: W, height: insetY, fill, strokeWidth: 0 }),
+      new fabric.Rect({ left: 0, top: H - insetY, width: W, height: insetY, fill, strokeWidth: 0 }),
+      new fabric.Rect({ left: 0, top: 0, width: insetX, height: H, fill, strokeWidth: 0 }),
+      new fabric.Rect({ left: W - insetX, top: 0, width: insetX, height: H, fill, strokeWidth: 0 }),
+    ];
+    passepartoutObject = new fabric.Group(strips, {
+      selectable: false,
+      evented: false,
+      objectCaching: false,
+    });
+    editorCanvas.add(passepartoutObject);
+    reorderBackground();
+    editorCanvas.renderAll();
   }
 
   function setEditorTheme(type) {
@@ -4167,7 +4200,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       themeObject = null;
     }
     if (type === 'none') {
-      reorderBackground();
+      updatePassepartout();
       scheduleExport();
       return;
     }
@@ -4180,7 +4213,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
       themeObject = img;
       editorCanvas.add(img);
-      reorderBackground();
+      updatePassepartout();
       editorCanvas.renderAll();
       scheduleExport();
     });
@@ -4192,6 +4225,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       frameObject = null;
     }
     if (type === 'none') {
+      updatePassepartout();
       scheduleExport();
       return;
     }
@@ -4257,7 +4291,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
       frameObject = img;
       editorCanvas.add(img);
-      reorderBackground();
+      updatePassepartout();
       editorCanvas.renderAll();
       scheduleExport();
     });
