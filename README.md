@@ -2,8 +2,10 @@
 
 > [!NOTE]
 > **This is a fork with additions.** It adds **macOS support** (Bluetooth Classic
-> and LE) and a **firmware update check** to the upstream project. The macOS-specific additions are grouped under [Fork additions](#fork-additions-for-macos).<br>
-> For the full protocol documentation see **[Merlin Schumacher's repo](https://github.com/merlinschumacher/nelko-p21-print)**.<br>
+> and LE) and a **firmware update check** to the upstream project, plus a
+> **browser-based version** described below. The macOS and firmware additions are
+> grouped under [Fork additions](#fork-additions).<br>
+> For the protocol documentation see **[Merlin Schumacher's repo](https://github.com/merlinschumacher/nelko-p21-print)**.<br>
 > 
 > [**Spickzettel** – von macOS auf dem Nelko P21 drucken](HOWTO_deu.md)<br>
 > [**Cheat sheet** – printing with a Nelko P21 from macOS](HOWTO_eng.md)
@@ -11,38 +13,34 @@
 > Parts of this fork were written with **DeepSeek** as an AI coding assistant — see the
 > [AI disclaimer](#disclaimer-regarding-ai-assistance).
 
+## Print labels from your web browser
 
-# Print labels from your web browser
+No additional software is needed.
 
-No additional software is needed.<br>
 - Visit **[nelko-p21.pages.dev](https://nelko-p21.pages.dev/)** with a Chromium-based browser like Chrome, Edge, Opera, etc.
-- Connect the printer via Bluetooth
-- Drag & drop an image (PNG, JPEG, WebP, GIF, BMP, AVIF)
--  or use the text editor for short notes
+- Connect the printer via Bluetooth.
+- Drag & drop an image (PNG, JPEG, WebP, GIF, BMP, AVIF) or use the text editor for short notes.
+
 <details>
 <summary><strong>Sample screenshots</strong></summary>
 
-![Online version: connect printer and status](web-version/p21-01.png)<br>
-![Online version: text editor](web-version/p21-02.png)<br>
-![Online version: print and log](web-version/p21-03.png)<br>
+![Online version: connect printer and status](web-version/p21-01.png)
+
+![Online version: text editor](web-version/p21-02.png)
+
+![Online version: print and log](web-version/p21-03.png)
 
 </details>
 
-# Print labels with Python
-The Nelko P21 is a small Bluetooth thermal label printer. The [upstream repository](https://github.com/merlinschumacher/nelko-p21-print) documents its communication protocol so you can print and query it without the official app, describes the
-hardware inside it, and ships a Python script (`p21_print.py`) plus a Wireshark capture
-(`nelko_bt_capture.pcapng`) of a real session — a connection and a print of the default template
-on a 14 × 40 mm label.
+## Print labels with Python
 
-The **Nelko P22 uses the same command protocol and data formats** — it is the same printer
-firmware family and differs only in label geometry and version numbering, so everything below
-applies to it too.
+The Nelko P21 is a small Bluetooth thermal label printer. The [upstream repository](https://github.com/merlinschumacher/nelko-p21-print) documents its communication protocol so you can print and query it without the official app, describes the hardware inside it, and ships a Python script (`p21_print.py`) plus a Wireshark capture (`nelko_bt_capture.pcapng`) of a real session — a connection and a print of the default template on a 14 × 40 mm label.
 
-## Script usage
+The **Nelko P22 uses the same command protocol and data formats** — it is the same printer firmware family and differs only in label geometry and version numbering, so everything below applies to it too.
 
-Pair the printer and open an RFCOMM connection, create a virtualenv, install `requirements.txt` with `pip`, and run `p21_print.py` — it
-prints a help screen on start. On macOS there is no RFCOMM node — see
-[Fork additions](#fork-additions-for-macos) for the two transports available there.
+### Script usage
+
+Pair the printer and open an RFCOMM connection (see the upstream [Bluetooth Classic notes](https://github.com/merlinschumacher/nelko-p21-print#bluetooth-classic-spp--rfcomm)), create a virtualenv, install `requirements.txt` with `pip`, and run `p21_print.py` — it prints a help screen on start. On macOS there is no RFCOMM node — see [Fork additions](#fork-additions) for the two transports available there.
 Common uses:
 
 ```bash
@@ -52,12 +50,12 @@ $ python3 p21_print.py --battery                # charge level
 $ python3 p21_print.py --image label.png        # print an image on the loaded label
 ```
 
-## Fork additions for macOS
+### Fork additions
 
 This fork lives at
 [einstweilen/nelko-p21-print](https://github.com/einstweilen/nelko-p21-print).
 Everything in this section is added by the fork and is not part of the upstream
-project.
+project. The upstream protocol documentation is linked at the top of this README.
 
 | Addition | Use |
 |---|---|
@@ -67,7 +65,7 @@ project.
 | Prints one info label after a print job when an update exists | `--image … --check-firmware` |
 | Offline test suite (19 tests, no printer needed) | `.venv/bin/python -m unittest discover -s tests -t . -v` |
 
-### Firmware updates
+#### Firmware updates
 
 Firmware can only be installed through the official Nelko app (Settings →
 Firmware Update), which uses JieLi's OTA channel. The script can at least tell
@@ -95,7 +93,7 @@ label is always a single copy regardless of `--copies`:
 $ python3 p21_print.py --image label.png --check-firmware
 ```
 
-### macOS
+#### macOS
 
 macOS has no `/dev/rfcomm0` (that is a Linux/BlueZ device), so the serial
 transport cannot be used there. With no transport flag the script uses Bluetooth
@@ -156,5 +154,3 @@ decisions and responsibility for this fork remain with its maintainer.
 ## Do You Want To Know More?
 
 Visit [Merlin Schumacher's repo](https://github.com/merlinschumacher/nelko-p21-print) to learn more about the printer's Bluetooth transports, the full command set and data formats, the NFC label rolls (including the app-side DRM), and the chips inside the printer.
-
-
