@@ -3132,6 +3132,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   let editorCanvas = null;
   let frameObject = null;
   let themeObject = null;
+  const FRAME_X_PAD = 44;
   let exportTimer = null;
   let iconPrintScale = 2;
   let paletteDrag = null;
@@ -4211,7 +4212,11 @@ if (new URLSearchParams(location.search).has('selftest')) {
     } else if (type === 'ornament-scroll' || type === 'ornament-filigree') {
       drawOrnamentFrame(ctx, type, W, H);
     }
-    fabric.Image.fromURL(c.toDataURL(), (img) => {
+    const padded = document.createElement('canvas');
+    padded.width = W;
+    padded.height = H;
+    padded.getContext('2d').drawImage(c, FRAME_X_PAD, 0, W - FRAME_X_PAD * 2, H);
+    fabric.Image.fromURL(padded.toDataURL(), (img) => {
       img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
       frameObject = img;
       editorCanvas.add(img);
