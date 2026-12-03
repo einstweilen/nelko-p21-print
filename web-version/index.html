@@ -4382,6 +4382,8 @@ if (new URLSearchParams(location.search).has('selftest')) {
       img.loading = 'lazy';
       img.draggable = false;
       btn.append(img);
+      btn.draggable = false;
+      btn.addEventListener('dragstart', (event) => event.preventDefault());
       btn.addEventListener('pointerdown', (event) => startEditorPaletteDrag(event, entry, btn));
       btn.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -4518,9 +4520,9 @@ if (new URLSearchParams(location.search).has('selftest')) {
   editorCanvas.on('selection:cleared', syncEditorSelection);
   editorCanvas.on('object:modified', scheduleExport);
   editorCanvas.on('text:changed', scheduleExport);
-  window.addEventListener('pointermove', onEditorPaletteMove, { passive: false });
-  window.addEventListener('pointerup', onEditorPaletteUp);
-  window.addEventListener('pointercancel', onEditorPaletteCancel);
+  window.addEventListener('pointermove', onEditorPaletteMove, { passive: false, capture: true });
+  window.addEventListener('pointerup', onEditorPaletteUp, { capture: true });
+  window.addEventListener('pointercancel', onEditorPaletteCancel, { capture: true });
 
   const originalApplyLabel = window.applyLabel;
   if (typeof originalApplyLabel === 'function') {
