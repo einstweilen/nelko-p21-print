@@ -3167,7 +3167,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   let frameObject = null;
   let themeObject = null;
   let passepartoutObject = null;
-  const FRAME_X_PAD = 44;
+  const FRAME_X_PAD = 12;
   let calX = 0;
   let calY = 16;
   const CAL_KEY = 'p21-calibration-v1';
@@ -4175,7 +4175,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       editorCanvas.renderAll();
       return;
     }
-    const insetX = 48;
+    const insetX = 16;
     const insetY = 4;
     const fill = '#ffffff';
     const strips = [
@@ -4427,7 +4427,11 @@ if (new URLSearchParams(location.search).has('selftest')) {
       printBytes = bytes;
       printW = 96;
       printH = print.height;
-      drawPrintPreview(printBytes, printW, printH);
+      const gapRows = Math.max(0, calY);
+      const rowBytes = printW / 8;
+      const labelH = Math.max(1, printH - gapRows);
+      const labelBytes = printBytes.slice(gapRows * rowBytes, (gapRows + labelH) * rowBytes);
+      drawPrintPreview(labelBytes, printW, labelH);
       updateButtons();
       $('editorSave').disabled = false;
       document.body.dataset.editor = `ok ${96}x${height} ${bytes.length}`;
