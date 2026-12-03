@@ -323,7 +323,7 @@
   .editor-stage { margin-top: 12px; max-width: 100%; overflow: hidden; text-align: center; }
   .editor-stage .canvas-container { margin: 0 auto; max-width: 100%; box-shadow: 0 10px 26px rgba(17, 24, 39, .12); border-radius: 6px; overflow: hidden; }
   .editor-stage .canvas-container canvas { width: 100% !important; height: auto !important; max-width: 100%; }
-  .editor-frame-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .editor-frame-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
   .editor-panel .hint { margin-top: 10px; }
   @media (max-width: 760px) { .editor-text-tools { grid-template-columns: 1fr 1fr; } .editor-size { grid-column: 1 / -1; } }
   .label-dimensions { margin: 16px 0 0; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
@@ -721,12 +721,14 @@
       <div class="editor-frame-row">
         <label class="frame-field"><span data-i18n="content.frame">Rahmen</span>
           <select id="editorFrameType">
-            <option value="none" selected data-i18n="frame.none">Kein Rahmen</option>
-            <option value="thin" data-i18n="frame.thin">Dünn</option>
-            <option value="double" data-i18n="frame.double">Doppelt</option>
-            <option value="rounded" data-i18n="frame.rounded">Abgerundet</option>
-            <option value="corners" data-i18n="frame.corners">Ecken</option>
-            <option value="dashed" data-i18n="frame.dashed">Gestrichelt</option>
+            <optgroup label="Klassische Rahmen" data-i18n-label="frameGroup.classic">
+              <option value="none" selected data-i18n="frame.none">Kein Rahmen</option>
+              <option value="thin" data-i18n="frame.thin">Dünn</option>
+              <option value="double" data-i18n="frame.double">Doppelt</option>
+              <option value="rounded" data-i18n="frame.rounded">Abgerundet</option>
+              <option value="corners" data-i18n="frame.corners">Ecken</option>
+              <option value="dashed" data-i18n="frame.dashed">Gestrichelt</option>
+            </optgroup>
             <optgroup label="Weihnachten" data-i18n-label="frameGroup.christmas">
               <option value="christmas-stars" data-i18n="frame.christmasStars">Weihnachtssterne</option>
               <option value="christmas-lights" data-i18n="frame.christmasLights">Lichterkette</option>
@@ -736,6 +738,17 @@
               <option value="ornament-scroll" data-i18n="frame.ornaments">Ornamente</option>
               <option value="ornament-filigree" data-i18n="frame.filigree">Filigran</option>
             </optgroup>
+          </select>
+        </label>
+        <label class="frame-field"><span data-i18n="content.theme">Themen</span>
+          <select id="editorTheme">
+            <option value="none" selected data-i18n="scene.none">Kein Thema</option>
+            <option value="mountains" data-i18n="scene.mountains">Berge</option>
+            <option value="sea" data-i18n="scene.sea">Meer</option>
+            <option value="city" data-i18n="scene.city">City</option>
+            <option value="space" data-i18n="scene.space">Weltall</option>
+            <option value="forest" data-i18n="scene.forest">Wald</option>
+            <option value="desert" data-i18n="scene.desert">Wüste</option>
           </select>
         </label>
       </div>
@@ -935,12 +948,21 @@ const I18N = {
     'content.bold': 'Fett',
     'content.frame': 'Rahmen',
     'content.frameHint': 'Rahmen liegt unter Text/Bild; Icons kommen obenauf.',
+    'content.theme': 'Themen',
+    'scene.none': 'Kein Thema',
+    'scene.mountains': 'Berge',
+    'scene.sea': 'Meer',
+    'scene.city': 'City',
+    'scene.space': 'Weltall',
+    'scene.forest': 'Wald',
+    'scene.desert': 'Wüste',
     'frame.none': 'Kein Rahmen',
     'frame.thin': 'Dünn',
     'frame.double': 'Doppelt',
     'frame.rounded': 'Abgerundet',
     'frame.corners': 'Ecken',
     'frame.dashed': 'Gestrichelt',
+    'frameGroup.classic': 'Klassische Rahmen',
     'frameGroup.christmas': 'Weihnachten',
     'frame.christmasStars': 'Weihnachtssterne',
     'frame.christmasLights': 'Lichterkette',
@@ -1181,12 +1203,21 @@ const I18N = {
     'content.bold': 'Bold',
     'content.frame': 'Frame',
     'content.frameHint': 'The frame sits below text/images; icons go on top.',
+    'content.theme': 'Themes',
+    'scene.none': 'No theme',
+    'scene.mountains': 'Mountains',
+    'scene.sea': 'Sea',
+    'scene.city': 'City',
+    'scene.space': 'Space',
+    'scene.forest': 'Forest',
+    'scene.desert': 'Desert',
     'frame.none': 'No frame',
     'frame.thin': 'Thin',
     'frame.double': 'Double',
     'frame.rounded': 'Rounded',
     'frame.corners': 'Corners',
     'frame.dashed': 'Dashed',
+    'frameGroup.classic': 'Classic frames',
     'frameGroup.christmas': 'Christmas',
     'frame.christmasStars': 'Christmas stars',
     'frame.christmasLights': 'Fairy lights',
@@ -3087,6 +3118,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   let editorCanvas = null;
   let frameObject = null;
+  let themeObject = null;
   let exportTimer = null;
   let iconPrintScale = 2;
   let paletteDrag = null;
@@ -3239,7 +3271,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
     const fontKey = $('editorFont').value;
     const sizeDots = snapEditorSize(parseInt($('editorSize').value, 10) || 32);
     const bold = $('editorBold').checked && !$('editorBold').disabled;
-    const text = new fabric.Textbox('Nelko P21', {
+    const text = new fabric.Textbox(' ', {
       left: W / 2,
       top: H / 2,
       originX: 'center',
@@ -3258,6 +3290,8 @@ if (new URLSearchParams(location.search).has('selftest')) {
     editorCanvas.add(text);
     editorCanvas.setActiveObject(text);
     editorCanvas.renderAll();
+    text.enterEditing();
+    text.selectAll();
     syncEditorSelection();
     scheduleExport();
   }
@@ -3687,6 +3721,416 @@ if (new URLSearchParams(location.search).has('selftest')) {
     }
   }
 
+
+  function drawSceneSun(ctx, x, y, r) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * (r + 4), y + Math.sin(a) * (r + 4));
+      ctx.lineTo(x + Math.cos(a) * (r + 10), y + Math.sin(a) * (r + 10));
+      ctx.stroke();
+    }
+  }
+
+  function drawSceneMoon(ctx, x, y, r) {
+    ctx.save();
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x + r * 0.38, y - r * 0.16, r * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSceneBird(ctx, x, y, s) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - s, y);
+    ctx.quadraticCurveTo(x - s * 0.45, y - s * 0.75, x, y);
+    ctx.quadraticCurveTo(x + s * 0.45, y - s * 0.75, x + s, y);
+    ctx.stroke();
+  }
+
+  function drawSceneHatch(ctx, x0, x1, y0, y1, step) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1.4;
+    for (let x = x0; x < x1; x += step) {
+      const y = y0 + ((x * 13) % Math.max(1, y1 - y0));
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 3, y + 5);
+      ctx.stroke();
+    }
+  }
+
+  function drawScenePine(ctx, x, base, h, w) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, base);
+    ctx.lineTo(x, base - h);
+    ctx.stroke();
+    for (let layer = 0; layer < 3; layer++) {
+      const y = base - h + layer * h * 0.24;
+      const half = w * (0.38 + layer * 0.2);
+      ctx.beginPath();
+      ctx.moveTo(x - half, y + h * 0.3);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + half, y + h * 0.3);
+      ctx.stroke();
+    }
+  }
+
+  function drawSceneBoat(ctx, x, y, s) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - s, y);
+    ctx.lineTo(x + s, y);
+    ctx.lineTo(x + s * 0.7, y + s * 0.28);
+    ctx.lineTo(x - s * 0.7, y + s * 0.28);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - s * 1.5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y - s * 1.4);
+    ctx.lineTo(x - s * 0.62, y - s * 0.42);
+    ctx.lineTo(x, y - s * 0.42);
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  function drawSceneRocket(ctx, x, y, s) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y - s);
+    ctx.lineTo(x + s * 0.55, y - s * 0.25);
+    ctx.lineTo(x + s * 0.38, y + s);
+    ctx.lineTo(x - s * 0.38, y + s);
+    ctx.lineTo(x - s * 0.55, y - s * 0.25);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y - s * 0.15, s * 0.17, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - s * 0.38, y + s * 0.55);
+    ctx.lineTo(x - s * 0.75, y + s * 0.9);
+    ctx.lineTo(x - s * 0.38, y + s * 0.95);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + s * 0.38, y + s * 0.55);
+    ctx.lineTo(x + s * 0.75, y + s * 0.9);
+    ctx.lineTo(x + s * 0.38, y + s * 0.95);
+    ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.18 + i * s * 0.18, y + s);
+      ctx.lineTo(x - s * 0.1 + i * s * 0.18, y + s * 1.3);
+      ctx.stroke();
+    }
+  }
+
+  function drawScenePlanet(ctx, x, y, r) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.28);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.7, r * 0.42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    for (const [dx, dy, rr] of [
+      [-r * 0.3, -r * 0.2, r * 0.12],
+      [r * 0.18, r * 0.28, r * 0.08],
+      [r * 0.35, -r * 0.3, r * 0.06],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(x + dx, y + dy, rr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawSceneCactus(ctx, x, base, h) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, base);
+    ctx.lineTo(x, base - h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, base - h * 0.55);
+    ctx.lineTo(x - h * 0.28, base - h * 0.55);
+    ctx.lineTo(x - h * 0.28, base - h * 0.78);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, base - h * 0.4);
+    ctx.lineTo(x + h * 0.25, base - h * 0.4);
+    ctx.lineTo(x + h * 0.25, base - h * 0.62);
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    for (let y = base - h * 0.85; y < base; y += 9) {
+      ctx.beginPath();
+      ctx.moveTo(x - 4, y);
+      ctx.lineTo(x + 4, y - 4);
+      ctx.stroke();
+    }
+  }
+
+  function drawSnowCap(ctx, x, y, size) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - size, y + size * 0.35);
+    ctx.lineTo(x - size * 0.45, y + size * 0.05);
+    ctx.lineTo(x - size * 0.1, y + size * 0.28);
+    ctx.lineTo(x + size * 0.25, y);
+    ctx.lineTo(x + size, y + size * 0.38);
+    ctx.stroke();
+  }
+
+  function drawThemeMountains(ctx, W, H) {
+    drawSceneSun(ctx, W * 0.82, H * 0.2, H * 0.075);
+    drawSceneBird(ctx, W * 0.22, H * 0.2, 8);
+    drawSceneBird(ctx, W * 0.28, H * 0.16, 6);
+    drawSceneBird(ctx, W * 0.32, H * 0.23, 7);
+
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.62);
+    ctx.lineTo(W * 0.15, H * 0.42);
+    ctx.lineTo(W * 0.3, H * 0.58);
+    ctx.lineTo(W * 0.45, H * 0.36);
+    ctx.lineTo(W * 0.6, H * 0.6);
+    ctx.lineTo(W * 0.75, H * 0.44);
+    ctx.lineTo(W, H * 0.55);
+    ctx.stroke();
+
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.82);
+    ctx.lineTo(W * 0.12, H * 0.5);
+    ctx.lineTo(W * 0.26, H * 0.7);
+    ctx.lineTo(W * 0.42, H * 0.34);
+    ctx.lineTo(W * 0.56, H * 0.68);
+    ctx.lineTo(W * 0.72, H * 0.46);
+    ctx.lineTo(W * 0.88, H * 0.66);
+    ctx.lineTo(W, H * 0.52);
+    ctx.stroke();
+
+    drawSnowCap(ctx, W * 0.42, H * 0.34, 10);
+    drawSnowCap(ctx, W * 0.72, H * 0.46, 8);
+    drawSnowCap(ctx, W * 0.12, H * 0.5, 9);
+
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.82);
+    ctx.lineTo(W, H * 0.82);
+    ctx.stroke();
+    drawSceneHatch(ctx, 0, W, H * 0.85, H, 18);
+  }
+
+  function drawThemeSea(ctx, W, H) {
+    drawSceneSun(ctx, W * 0.18, H * 0.2, H * 0.075);
+    drawSceneBird(ctx, W * 0.55, H * 0.18, 8);
+    drawSceneBird(ctx, W * 0.62, H * 0.22, 6);
+    drawSceneBird(ctx, W * 0.68, H * 0.17, 7);
+
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.55);
+    ctx.lineTo(W, H * 0.55);
+    ctx.stroke();
+
+    ctx.lineWidth = 1.4;
+    for (let row = 0; row < 6; row++) {
+      const base = H * 0.6 + row * H * 0.065;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 8) {
+        const y = base + Math.sin(x / 22 + row) * 3;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    drawSceneBoat(ctx, W * 0.74, H * 0.66, H * 0.1);
+    drawSceneBoat(ctx, W * 0.2, H * 0.82, H * 0.06);
+  }
+
+  function drawThemeCity(ctx, W, H) {
+    drawSceneMoon(ctx, W * 0.82, H * 0.18, H * 0.055);
+    for (const [x, y, r] of [[W * 0.12, H * 0.16, 6], [W * 0.24, H * 0.25, 4], [W * 0.36, H * 0.14, 5], [W * 0.5, H * 0.22, 4], [W * 0.62, H * 0.12, 6]]) {
+      drawStarShape(ctx, x, y, r, 5, 0.45);
+    }
+
+    ctx.strokeStyle = '#000000';
+    ctx.fillStyle = '#000000';
+    ctx.lineWidth = 2;
+    let x = 0;
+    let i = 0;
+    while (x < W) {
+      const bw = 28 + (i % 4) * 12;
+      const bh = H * (0.2 + ((i * 7) % 10) * 0.035);
+      const y = H * 0.82 - bh;
+      ctx.strokeRect(x, y, bw, bh);
+      for (let wy = y + 8; wy < H * 0.82 - 6; wy += 12) {
+        for (let wx = x + 6; wx < x + bw - 4; wx += 10) {
+          ctx.fillRect(wx, wy, 2, 2);
+        }
+      }
+      if (i % 3 === 0) {
+        ctx.beginPath();
+        ctx.moveTo(x + bw * 0.5, y);
+        ctx.lineTo(x + bw * 0.5, y - 12);
+        ctx.stroke();
+      }
+      x += bw + 5;
+      i++;
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.82);
+    ctx.lineTo(W, H * 0.82);
+    ctx.stroke();
+    drawSceneHatch(ctx, 0, W, H * 0.86, H, 22);
+  }
+
+  function drawThemeSpace(ctx, W, H) {
+    const stars = [
+      [0.08, 0.14, 6], [0.18, 0.3, 4], [0.3, 0.12, 5], [0.42, 0.24, 4],
+      [0.55, 0.1, 6], [0.66, 0.3, 4], [0.88, 0.12, 5], [0.92, 0.38, 4],
+      [0.12, 0.58, 4], [0.36, 0.5, 3], [0.5, 0.7, 4], [0.64, 0.58, 3],
+    ];
+    for (const [px, py, r] of stars) {
+      drawStarShape(ctx, W * px, H * py, r, 5, 0.45);
+    }
+    for (const [px, py] of [[0.22, 0.2], [0.48, 0.16], [0.7, 0.48], [0.15, 0.42], [0.82, 0.62]]) {
+      ctx.beginPath();
+      ctx.arc(W * px, H * py, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawScenePlanet(ctx, W * 0.76, H * 0.32, H * 0.14);
+    drawSceneRocket(ctx, W * 0.22, H * 0.66, H * 0.18);
+
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.38, H * 0.24);
+    ctx.lineTo(W * 0.48, H * 0.16);
+    ctx.lineTo(W * 0.56, H * 0.26);
+    ctx.lineTo(W * 0.66, H * 0.3);
+    ctx.stroke();
+  }
+
+  function drawThemeForest(ctx, W, H) {
+    drawSceneMoon(ctx, W * 0.78, H * 0.18, H * 0.055);
+    for (const [px, py, r] of [[0.1, 0.16, 5], [0.24, 0.28, 4], [0.4, 0.12, 5], [0.56, 0.22, 4], [0.9, 0.3, 4]]) {
+      drawStarShape(ctx, W * px, H * py, r, 5, 0.45);
+    }
+
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.86);
+    ctx.lineTo(W, H * 0.86);
+    ctx.stroke();
+
+    const pines = [0.06, 0.15, 0.27, 0.4, 0.53, 0.65, 0.78, 0.9];
+    pines.forEach((px, i) => {
+      const h = H * (0.26 + ((i * 5) % 4) * 0.06);
+      drawScenePine(ctx, W * px, H * 0.86, h, h * 0.6);
+    });
+    for (const [px, py] of [[0.2, 0.6], [0.36, 0.7], [0.62, 0.55], [0.84, 0.72]]) {
+      ctx.beginPath();
+      ctx.arc(W * px, H * py, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawSceneHatch(ctx, 0, W, H * 0.9, H, 24);
+  }
+
+  function drawThemeDesert(ctx, W, H) {
+    drawSceneSun(ctx, W * 0.2, H * 0.2, H * 0.08);
+    ctx.strokeStyle = '#000000';
+    for (let row = 0; row < 3; row++) {
+      ctx.lineWidth = 2 - row * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(0, H * (0.62 + row * 0.09));
+      ctx.bezierCurveTo(W * 0.22, H * (0.55 + row * 0.09), W * 0.42, H * (0.74 + row * 0.06), W * 0.62, H * (0.62 + row * 0.08));
+      ctx.bezierCurveTo(W * 0.78, H * (0.54 + row * 0.08), W * 0.9, H * (0.7 + row * 0.07), W, H * (0.64 + row * 0.07));
+      ctx.stroke();
+    }
+    drawSceneCactus(ctx, W * 0.24, H * 0.86, H * 0.2);
+    drawSceneHatch(ctx, 0, W, H * 0.88, H, 26);
+    for (const [px, py, r] of [[0.55, 0.86, 6], [0.62, 0.9, 4], [0.72, 0.87, 5]]) {
+      ctx.beginPath();
+      ctx.arc(W * px, H * py, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawThemeScene(ctx, type, W, H) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#000000';
+    ctx.fillStyle = '#000000';
+    ctx.lineCap = 'round';
+    if (type === 'mountains') drawThemeMountains(ctx, W, H);
+    else if (type === 'sea') drawThemeSea(ctx, W, H);
+    else if (type === 'city') drawThemeCity(ctx, W, H);
+    else if (type === 'space') drawThemeSpace(ctx, W, H);
+    else if (type === 'forest') drawThemeForest(ctx, W, H);
+    else if (type === 'desert') drawThemeDesert(ctx, W, H);
+  }
+
+  function reorderBackground() {
+    if (themeObject) editorCanvas.moveTo(themeObject, 0);
+    if (frameObject) editorCanvas.moveTo(frameObject, themeObject ? 1 : 0);
+  }
+
+  function setEditorTheme(type) {
+    if (themeObject) {
+      editorCanvas.remove(themeObject);
+      themeObject = null;
+    }
+    if (type === 'none') {
+      reorderBackground();
+      scheduleExport();
+      return;
+    }
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    drawThemeScene(ctx, type, W, H);
+    fabric.Image.fromURL(c.toDataURL(), (img) => {
+      img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
+      themeObject = img;
+      editorCanvas.add(img);
+      reorderBackground();
+      editorCanvas.renderAll();
+      scheduleExport();
+    });
+  }
+
   function setEditorFrame(type) {
     if (frameObject) {
       editorCanvas.remove(frameObject);
@@ -3754,7 +4198,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
       frameObject = img;
       editorCanvas.add(img);
-      editorCanvas.moveTo(img, 0);
+      reorderBackground();
       editorCanvas.renderAll();
       scheduleExport();
     });
@@ -3850,6 +4294,12 @@ if (new URLSearchParams(location.search).has('selftest')) {
       editorCanvas.remove(frameObject);
       frameObject = null;
       setEditorFrame(type);
+    }
+    if (themeObject) {
+      const type = $('editorTheme').value;
+      editorCanvas.remove(themeObject);
+      themeObject = null;
+      setEditorTheme(type);
     }
     editorCanvas.renderAll();
     updateEditorDimensions();
@@ -4033,6 +4483,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   });
   $('editorSave').addEventListener('click', () => savePng());
   $('editorFrameType').addEventListener('change', (event) => setEditorFrame(event.target.value));
+  $('editorTheme').addEventListener('change', (event) => setEditorTheme(event.target.value));
   $('editorCategory').addEventListener('change', renderEditorClipartGrid);
   $('editorIconScale').addEventListener('change', (event) => {
     iconPrintScale = clamp(parseInt(event.target.value, 10) || 2, 1, 4);
@@ -4079,7 +4530,6 @@ if (new URLSearchParams(location.search).has('selftest')) {
   updateEditorSizeControl();
   updateEditorDimensions();
   setEditorFrame('none');
-  addEditorText();
   applyLanguage(language);
   makeCategoryOptions();
   renderEditorClipartGrid();
