@@ -814,7 +814,7 @@
         <input id="calX" type="number" min="-48" max="48" step="1" value="0">
       </label>
       <label><span data-i18n="cal.y">Offset Y (Dot)</span>
-        <input id="calY" type="number" min="-48" max="48" step="1" value="24">
+        <input id="calY" type="number" min="-48" max="48" step="1" value="16">
       </label>
       <button type="button" id="calPrint" data-i18n="cal.print">Kalibrierstreifen drucken</button>
       <button type="button" id="calReset" data-i18n="cal.reset">Zurücksetzen</button>
@@ -1052,7 +1052,7 @@ const I18N = {
     'cal.y': 'Offset Y (Dot)',
     'cal.print': 'Kalibrierstreifen drucken',
     'cal.reset': 'Zurücksetzen',
-    'cal.testHint': 'Der Streifen wird ohne Offset gedruckt. Danach X/Y eintragen; die 1:1-Vorschau zeigt das kalibrierte Ergebnis. Y = 24 ist für diese Rolle getestet.',
+    'cal.testHint': 'Der Streifen wird ohne Offset gedruckt. Danach X/Y eintragen; die 1:1-Vorschau zeigt das kalibrierte Ergebnis. Y = 16 ist für diese Rolle getestet.',
     'print.print': 'Etikett drucken',
     'log.title': 'Protokoll',
     'footer': 'Läuft vollständig lokal im Browser. Es werden keine Daten an einen Server geschickt – nur an den ausgewählten Drucker.',
@@ -1316,7 +1316,7 @@ const I18N = {
     'cal.y': 'Offset Y (dots)',
     'cal.print': 'Print calibration strip',
     'cal.reset': 'Reset',
-    'cal.testHint': 'The strip is printed without offset. Then enter X/Y; the 1:1 preview shows the calibrated result. Y = 24 is tested for this roll.',
+    'cal.testHint': 'The strip is printed without offset. Then enter X/Y; the 1:1 preview shows the calibrated result. Y = 16 is tested for this roll.',
     'print.print': 'Print label',
     'log.title': 'Log',
     'footer': 'Runs entirely locally in the browser. No data is sent to a server – only to the selected printer.',
@@ -3168,7 +3168,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   let themeObject = null;
   const FRAME_X_PAD = 44;
   let calX = 0;
-  let calY = 24;
+  let calY = 16;
   const CAL_KEY = 'p21-calibration-v1';
   let exportTimer = null;
   let iconPrintScale = 2;
@@ -4324,7 +4324,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
 
   function loadCalibration() {
     let x = 0;
-    let y = 24;
+    let y = 16;
     try {
       const saved = JSON.parse(localStorage.getItem(CAL_KEY) || 'null');
       if (saved) {
