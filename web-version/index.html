@@ -727,6 +727,13 @@
             <option value="rounded" data-i18n="frame.rounded">Abgerundet</option>
             <option value="corners" data-i18n="frame.corners">Ecken</option>
             <option value="dashed" data-i18n="frame.dashed">Gestrichelt</option>
+            <optgroup label="Weihnachten" data-i18n-label="frameGroup.christmas">
+              <option value="christmas-stars" data-i18n="frame.christmasStars">Weihnachtssterne</option>
+              <option value="christmas-holly" data-i18n="frame.christmasHolly">Stechpalme</option>
+              <option value="christmas-lights" data-i18n="frame.christmasLights">Lichterkette</option>
+              <option value="christmas-snow" data-i18n="frame.christmasSnow">Schneeflocken</option>
+              <option value="putti" data-i18n="frame.putti">Putten in den Ecken</option>
+            </optgroup>
           </select>
         </label>
       </div>
@@ -932,6 +939,12 @@ const I18N = {
     'frame.rounded': 'Abgerundet',
     'frame.corners': 'Ecken',
     'frame.dashed': 'Gestrichelt',
+    'frameGroup.christmas': 'Weihnachten',
+    'frame.christmasStars': 'Weihnachtssterne',
+    'frame.christmasHolly': 'Stechpalme',
+    'frame.christmasLights': 'Lichterkette',
+    'frame.christmasSnow': 'Schneeflocken',
+    'frame.putti': 'Putten in den Ecken',
     'clipart.title': 'Clipart',
     'clipart.category': 'Kategorie',
     'clipart.size': 'Icon-Größe',
@@ -1171,6 +1184,12 @@ const I18N = {
     'frame.rounded': 'Rounded',
     'frame.corners': 'Corners',
     'frame.dashed': 'Dashed',
+    'frameGroup.christmas': 'Christmas',
+    'frame.christmasStars': 'Christmas stars',
+    'frame.christmasHolly': 'Holly',
+    'frame.christmasLights': 'Fairy lights',
+    'frame.christmasSnow': 'Snowflakes',
+    'frame.putti': 'Putti in the corners',
     'clipart.title': 'Clipart',
     'clipart.category': 'Category',
     'clipart.size': 'Icon size',
@@ -3362,6 +3381,237 @@ if (new URLSearchParams(location.search).has('selftest')) {
     });
   }
 
+
+  function drawFrameBorder(ctx, W, H, inset = 4, thickness = 2) {
+    ctx.fillRect(inset, inset, W - inset * 2, thickness);
+    ctx.fillRect(inset, H - inset - thickness, W - inset * 2, thickness);
+    ctx.fillRect(inset, inset, thickness, H - inset * 2);
+    ctx.fillRect(W - inset - thickness, inset, thickness, H - inset * 2);
+  }
+
+  function drawStarShape(ctx, cx, cy, r, points = 5, inner = 0.45) {
+    ctx.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const radius = i % 2 ? r * inner : r;
+      const angle = -Math.PI / 2 + i * Math.PI / points;
+      const x = cx + Math.cos(angle) * radius;
+      const y = cy + Math.sin(angle) * radius;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawSnowflakeShape(ctx, cx, cy, r) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate(i * Math.PI / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.moveTo(0, -r * 0.62);
+      ctx.lineTo(-r * 0.24, -r * 0.82);
+      ctx.moveTo(0, -r * 0.62);
+      ctx.lineTo(r * 0.24, -r * 0.82);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawHollyShape(ctx, cx, cy, size, flip) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (flip) ctx.scale(-1, 1);
+    ctx.fillStyle = '#000000';
+    for (const angle of [-0.55, 0, 0.55]) {
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.ellipse(0, -size * 0.35, size * 0.18, size * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.68);
+      ctx.lineTo(0, -size * 0.05);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#000000';
+    for (const [x, y] of [[-size * 0.18, size * 0.2], [0, size * 0.28], [size * 0.18, size * 0.2]]) {
+      ctx.beginPath();
+      ctx.arc(x, y, size * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPuttoShape(ctx, cx, cy, size, flip) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (flip) ctx.scale(-1, 1);
+    const s = size;
+    ctx.fillStyle = '#000000';
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+
+    // Halo
+    ctx.beginPath();
+    ctx.ellipse(0, -s * 0.54, s * 0.22, s * 0.065, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Wings with white feather cuts
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * s * 0.06, -s * 0.08);
+      ctx.quadraticCurveTo(side * s * 0.48, -s * 0.42, side * s * 0.5, -s * 0.02);
+      ctx.quadraticCurveTo(side * s * 0.42, s * 0.18, side * s * 0.06, s * 0.12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(side * s * 0.12, -s * 0.02);
+      ctx.quadraticCurveTo(side * s * 0.3, -s * 0.15, side * s * 0.42, -s * 0.02);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(side * s * 0.12, s * 0.04);
+      ctx.quadraticCurveTo(side * s * 0.28, s * 0.02, side * s * 0.38, s * 0.06);
+      ctx.stroke();
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+    }
+
+    // Body with a white separation from the wings
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.13, -s * 0.18);
+    ctx.quadraticCurveTo(-s * 0.2, s * 0.12, -s * 0.08, s * 0.28);
+    ctx.lineTo(s * 0.08, s * 0.28);
+    ctx.quadraticCurveTo(s * 0.2, s * 0.12, s * 0.13, -s * 0.18);
+    ctx.closePath();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // White face with dark outline, hair and eyes
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.3, s * 0.14, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.34, s * 0.13, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(-s * 0.045, -s * 0.29, s * 0.022, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(s * 0.045, -s * 0.29, s * 0.022, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Arms and hands
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.11, -s * 0.08);
+    ctx.lineTo(-s * 0.22, s * 0.03);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(s * 0.11, -s * 0.08);
+    ctx.lineTo(s * 0.22, s * 0.03);
+    ctx.stroke();
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(-s * 0.23, s * 0.04, s * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(s * 0.23, s * 0.04, s * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawChristmasFrame(ctx, type, W, H) {
+    drawFrameBorder(ctx, W, H, 4, 2);
+    if (type === 'christmas-stars') {
+      const stars = [
+        [20, 20, 11], [W - 20, 20, 11], [20, H - 20, 11], [W - 20, H - 20, 11],
+        [W / 2, 12, 7], [W / 2, H - 12, 7], [12, H / 2, 7], [W - 12, H / 2, 7],
+      ];
+      for (const [x, y, r] of stars) drawStarShape(ctx, x, y, r, 5, 0.44);
+    } else if (type === 'christmas-holly') {
+      drawHollyShape(ctx, 20, 20, 16, false);
+      drawHollyShape(ctx, W - 20, 20, 16, true);
+      drawHollyShape(ctx, 20, H - 20, 16, false);
+      drawHollyShape(ctx, W - 20, H - 20, 16, true);
+    } else if (type === 'christmas-lights') {
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.fillRect(4, 10, 2, H - 20);
+      ctx.fillRect(W - 6, 10, 2, H - 20);
+      ctx.beginPath();
+      ctx.moveTo(10, 14);
+      ctx.lineTo(W - 10, 14);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(10, H - 14);
+      ctx.lineTo(W - 10, H - 14);
+      ctx.stroke();
+      const step = Math.max(24, Math.floor((W - 40) / 12));
+      for (let x = 20; x <= W - 20; x += step) {
+        ctx.fillStyle = '#000000';
+        ctx.beginPath();
+        ctx.arc(x, 22, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x - 1, 14, 2, 5);
+        ctx.beginPath();
+        ctx.arc(x + step / 2, H - 22, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x + step / 2 - 1, H - 19, 2, 5);
+      }
+    } else if (type === 'christmas-snow') {
+      const flakes = [
+        [20, 20, 10], [W - 20, 20, 10], [20, H - 20, 10], [W - 20, H - 20, 10],
+        [W / 2, 12, 7], [12, H / 2, 7], [W - 12, H / 2, 7], [W / 2, H - 12, 7],
+      ];
+      for (const [x, y, r] of flakes) drawSnowflakeShape(ctx, x, y, r);
+      ctx.fillStyle = '#000000';
+      for (let x = 40; x < W - 40; x += 34) {
+        ctx.fillRect(x, 7, 2, 2);
+        ctx.fillRect(x, H - 9, 2, 2);
+      }
+    } else if (type === 'putti') {
+      const s = Math.min(42, H * 0.22);
+      const cx = 6 + s / 2;
+      const cy = 6 + s / 2;
+      drawPuttoShape(ctx, cx, cy, s, false);
+      drawPuttoShape(ctx, W - cx, cy, s, true);
+      drawPuttoShape(ctx, cx, H - cy, s, false);
+      drawPuttoShape(ctx, W - cx, H - cy, s, true);
+      drawStarShape(ctx, W / 2, 10, 5, 5, 0.45);
+      drawStarShape(ctx, W / 2, H - 10, 5, 5, 0.45);
+    }
+  }
+
   function setEditorFrame(type) {
     if (frameObject) {
       editorCanvas.remove(frameObject);
@@ -3420,6 +3670,9 @@ if (new URLSearchParams(location.search).has('selftest')) {
         ctx.fillRect(i, y, t, h);
         ctx.fillRect(W - i - t, y, t, h);
       }
+    } else if (type === 'christmas-stars' || type === 'christmas-holly'
+      || type === 'christmas-lights' || type === 'christmas-snow' || type === 'putti') {
+      drawChristmasFrame(ctx, type, W, H);
     }
     fabric.Image.fromURL(c.toDataURL(), (img) => {
       img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
