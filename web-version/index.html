@@ -380,6 +380,10 @@
   .status-grid .k { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
   .status-grid .v { font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
   .print-row { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
+  .calibration-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .calibration-row label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .calibration-row input { width: 92px; }
+  .calibration-row button { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; background: var(--surface); color: var(--text); cursor: pointer; }
   .print-thumb { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .print-thumb canvas {
     display: block; background: #fff; border-radius: 3px;
@@ -803,6 +807,22 @@
   </section>
 
   <section>
+    <h2 data-i18n="cal.title">5 · Kalibrierung</h2>
+    <p class="hint" data-i18n="cal.hint">Nur ändern, wenn der Rahmen nicht mittig sitzt. Offset in Druckpunkten; positiv = nach unten/rechts.</p>
+    <div class="calibration-row">
+      <label><span data-i18n="cal.x">Offset X (Dot)</span>
+        <input id="calX" type="number" min="-48" max="48" step="1" value="0">
+      </label>
+      <label><span data-i18n="cal.y">Offset Y (Dot)</span>
+        <input id="calY" type="number" min="-48" max="48" step="1" value="24">
+      </label>
+      <button type="button" id="calPrint" data-i18n="cal.print">Kalibrierstreifen drucken</button>
+      <button type="button" id="calReset" data-i18n="cal.reset">Zurücksetzen</button>
+    </div>
+    <p class="hint" data-i18n="cal.testHint">Der 1:1-Druck oben zeigt den kalibrierten Versatz. Für dieses 14 × 50-mm-Label ist Y = 24 getestet.</p>
+  </section>
+
+  <section>
     <h2 data-i18n="log.title">Protokoll</h2>
     <pre id="log"></pre>
   </section>
@@ -1026,6 +1046,13 @@ const I18N = {
     'content.viewNote': 'Ansicht gedreht – gedruckt wird im Etikettformat.',
     'content.processHint': 'Das Bild wird automatisch in Schwarz-Weiß für den Thermodruck umgewandelt, auf die Etikettgröße gebracht und bei Querformat gedreht. Graustufen werden dabei gepunktet (Dithering) – die Vorschau zeigt genau das, was gedruckt wird.',
     'print.title': '4 · Speichern und Drucken',
+    'cal.title': '5 · Kalibrierung',
+    'cal.hint': 'Nur ändern, wenn der Rahmen nicht mittig sitzt. Offset in Druckpunkten; positiv = nach unten/rechts.',
+    'cal.x': 'Offset X (Dot)',
+    'cal.y': 'Offset Y (Dot)',
+    'cal.print': 'Kalibrierstreifen drucken',
+    'cal.reset': 'Zurücksetzen',
+    'cal.testHint': 'Der 1:1-Druck oben zeigt den kalibrierten Versatz. Für dieses 14 × 50-mm-Label ist Y = 24 getestet.',
     'print.print': 'Etikett drucken',
     'log.title': 'Protokoll',
     'footer': 'Läuft vollständig lokal im Browser. Es werden keine Daten an einen Server geschickt – nur an den ausgewählten Drucker.',
@@ -1283,6 +1310,13 @@ const I18N = {
     'content.viewNote': 'View rotated – printing uses the label format.',
     'content.processHint': 'The image is converted to black and white for thermal printing, fitted to the label size and rotated if it is landscape. Greys are dithered – the preview shows exactly what will be printed.',
     'print.title': '4 · Save and print',
+    'cal.title': '5 · Calibration',
+    'cal.hint': 'Only change this if the frame is not centred. Offset in printer dots; positive = down/right.',
+    'cal.x': 'Offset X (dots)',
+    'cal.y': 'Offset Y (dots)',
+    'cal.print': 'Print calibration test',
+    'cal.reset': 'Reset',
+    'cal.testHint': 'The 1:1 print above shows the calibrated offset. Y = 24 is tested for this 14 × 50 mm label.',
     'print.print': 'Print label',
     'log.title': 'Log',
     'footer': 'Runs entirely locally in the browser. No data is sent to a server – only to the selected printer.',
@@ -3133,6 +3167,9 @@ if (new URLSearchParams(location.search).has('selftest')) {
   let frameObject = null;
   let themeObject = null;
   const FRAME_X_PAD = 44;
+  let calX = 0;
+  let calY = 24;
+  const CAL_KEY = 'p21-calibration-v1';
   let exportTimer = null;
   let iconPrintScale = 2;
   let paletteDrag = null;
@@ -4258,11 +4295,106 @@ if (new URLSearchParams(location.search).has('selftest')) {
     return bytes;
   }
 
+  function shiftPrintCanvas(source) {
+    if (!calX && !calY) return source;
+    const out = document.createElement('canvas');
+    out.width = source.width;
+    out.height = source.height;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(source, calX, calY);
+    return out;
+  }
+
+  function buildCalibrationTest() {
+    const { height } = targetSize();
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = height;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 96, height);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1;
+    // Same geometry as the app frame: 2 dots head sides, 24 dots label ends.
+    ctx.strokeRect(2, 24, 92, height - 49);
+    ctx.beginPath();
+    ctx.moveTo(48, 0);
+    ctx.lineTo(48, height);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, height / 2);
+    ctx.lineTo(96, height / 2);
+    ctx.stroke();
+    return c;
+  }
+
+  function loadCalibration() {
+    let x = 0;
+    let y = 24;
+    try {
+      const saved = JSON.parse(localStorage.getItem(CAL_KEY) || 'null');
+      if (saved) {
+        x = parseInt(saved.x, 10) || 0;
+        y = parseInt(saved.y, 10) || 0;
+      }
+    } catch (error) { /* localStorage can be disabled */ }
+    calX = clamp(x, -48, 48);
+    calY = clamp(y, -48, 48);
+    $('calX').value = String(calX);
+    $('calY').value = String(calY);
+  }
+
+  function saveCalibration() {
+    try {
+      localStorage.setItem(CAL_KEY, JSON.stringify({ x: calX, y: calY }));
+    } catch (error) { /* localStorage can be disabled */ }
+  }
+
+  function updateCalibration() {
+    calX = clamp(parseInt($('calX').value, 10) || 0, -48, 48);
+    calY = clamp(parseInt($('calY').value, 10) || 0, -48, 48);
+    $('calX').value = String(calX);
+    $('calY').value = String(calY);
+    saveCalibration();
+    scheduleExport();
+  }
+
+  function resetCalibration() {
+    calX = 0;
+    calY = 0;
+    $('calX').value = '0';
+    $('calY').value = '0';
+    saveCalibration();
+    scheduleExport();
+  }
+
+  async function printCalibration() {
+    if (!writeChar || !device?.gatt?.connected) {
+      log(t('log.noConnection'), 'err');
+      return;
+    }
+    const old = { bytes: printBytes, w: printW, h: printH };
+    const test = shiftPrintCanvas(buildCalibrationTest());
+    printBytes = threshold(test);
+    printW = test.width;
+    printH = test.height;
+    try {
+      await sendJob();
+    } finally {
+      printBytes = old.bytes;
+      printW = old.w;
+      printH = old.h;
+      exportEditor();
+    }
+  }
+
   function exportEditor() {
     const { height } = targetSize();
     try {
       const landscape = editorCanvas.toCanvasElement(1 / SCALE);
-      const print = rotateCanvas(landscape, 90);
+      const print = shiftPrintCanvas(rotateCanvas(landscape, 90));
       const bytes = threshold(print);
       printBytes = bytes;
       printW = 96;
@@ -4508,6 +4640,10 @@ if (new URLSearchParams(location.search).has('selftest')) {
   $('editorSave').addEventListener('click', () => savePng());
   $('editorFrameType').addEventListener('change', (event) => setEditorFrame(event.target.value));
   $('editorTheme').addEventListener('change', (event) => setEditorTheme(event.target.value));
+  $('calX').addEventListener('input', updateCalibration);
+  $('calY').addEventListener('input', updateCalibration);
+  $('calReset').addEventListener('click', resetCalibration);
+  $('calPrint').addEventListener('click', printCalibration);
   $('editorCategory').addEventListener('change', renderEditorClipartGrid);
   $('editorIconScale').addEventListener('change', (event) => {
     iconPrintScale = clamp(parseInt(event.target.value, 10) || 2, 1, 4);
@@ -4554,6 +4690,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   updateEditorSizeControl();
   updateEditorDimensions();
   setEditorFrame('none');
+  loadCalibration();
   applyLanguage(language);
   makeCategoryOptions();
   renderEditorClipartGrid();
