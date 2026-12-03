@@ -289,6 +289,13 @@
   .clipart-panel { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 0 14px; }
   .clipart-panel > summary { cursor: pointer; padding: 12px 0; font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
   .clipart-panel > summary::marker { color: var(--muted); }
+  .clipart-summary { list-style: none; cursor: pointer; }
+  .clipart-summary::-webkit-details-marker { display: none; }
+  .clipart-summary:hover { color: var(--accent); }
+  .clipart-chevron { display: inline-block; font-size: 12px; color: var(--muted); transition: transform .15s; }
+  details[open] .clipart-chevron { transform: rotate(90deg); }
+  .clipart-cta { margin: 8px 0 0 22px; font-size: 12px; color: var(--muted); }
+  #editorClipartPanel[open] + .clipart-cta { display: none; }
   .clipart-badge { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
   .clipart-body { padding: 0 0 14px; }
   .clipart-controls { display: grid; grid-template-columns: minmax(0,1fr) 110px; gap: 10px; align-items: end; }
@@ -754,8 +761,9 @@
       </div>
 
       <details id="editorClipartPanel" class="clipart-panel">
-        <summary>
-          <span data-i18n="clipart.title">Clipart</span>
+        <summary class="clipart-summary">
+          <span class="clipart-chevron" aria-hidden="true">▸</span>
+          <span data-i18n="clipart.open">Clipart auswählen</span>
           <span id="editorClipartBadge" class="clipart-badge"></span>
         </summary>
         <div class="clipart-body">
@@ -777,6 +785,7 @@
           <div id="editorStickerList" class="sticker-list" hidden></div>
         </div>
       </details>
+      <p class="clipart-cta" data-i18n="clipart.cta">Klicken, um die Clipart-Auswahl zu öffnen.</p>
 
     </div>
   </section>
@@ -971,6 +980,8 @@ const I18N = {
     'frame.ornaments': 'Ornamente',
     'frame.filigree': 'Filigran',
     'clipart.title': 'Clipart',
+    'clipart.open': 'Clipart auswählen',
+    'clipart.cta': 'Klicken, um die Clipart-Auswahl zu öffnen.',
     'clipart.category': 'Kategorie',
     'clipart.size': 'Icon-Größe',
     'clipart.search': 'Suchen',
@@ -1226,6 +1237,8 @@ const I18N = {
     'frame.ornaments': 'Ornaments',
     'frame.filigree': 'Filigree',
     'clipart.title': 'Clipart',
+    'clipart.open': 'Choose clipart',
+    'clipart.cta': 'Click to open the clipart picker.',
     'clipart.category': 'Category',
     'clipart.size': 'Icon size',
     'clipart.search': 'Search',
@@ -3163,6 +3176,9 @@ if (new URLSearchParams(location.search).has('selftest')) {
     height: H,
   });
   editorCanvas.contextContainer.imageSmoothingEnabled = false;
+  editorCanvas.on('before:render', () => {
+    editorCanvas.contextContainer.imageSmoothingEnabled = false;
+  });
 
   function selectedText() {
     const obj = editorCanvas.getActiveObject();
@@ -3321,6 +3337,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
         lockScalingY: true,
         lockRotation: true,
         hasControls: false,
+        imageSmoothing: false,
         data: { icon: true, file: entry.f, name: entry.n, printScale: iconPrintScale },
       });
       applyIconScale(img, iconPrintScale);
@@ -4472,7 +4489,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       const fit = Math.min((W - 40) / img.width, (H - 40) / img.height, 1);
       img.set({
         left: W / 2, top: H / 2, originX: 'center', originY: 'center',
-        scaleX: fit, scaleY: fit, data: { image: true },
+        scaleX: fit, scaleY: fit, imageSmoothing: false, data: { image: true },
       });
       editorCanvas.add(img);
       editorCanvas.setActiveObject(img);
