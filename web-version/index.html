@@ -814,7 +814,7 @@
         <input id="calX" type="number" min="-48" max="48" step="1" value="0">
       </label>
       <label><span data-i18n="cal.y">Offset Y (Dot)</span>
-        <input id="calY" type="number" min="-48" max="48" step="1" value="16">
+        <input id="calY" type="number" min="0" max="48" step="1" value="16">
       </label>
       <button type="button" id="calPrint" data-i18n="cal.print">Kalibrierstreifen drucken</button>
       <button type="button" id="calReset" data-i18n="cal.reset">Zurücksetzen</button>
@@ -1047,12 +1047,12 @@ const I18N = {
     'content.processHint': 'Das Bild wird automatisch in Schwarz-Weiß für den Thermodruck umgewandelt, auf die Etikettgröße gebracht und bei Querformat gedreht. Graustufen werden dabei gepunktet (Dithering) – die Vorschau zeigt genau das, was gedruckt wird.',
     'print.title': '4 · Speichern und Drucken',
     'cal.title': '5 · Kalibrierung',
-    'cal.hint': 'Kalibrierstreifen ohne Offset drucken, erste sichtbare Zahl ablesen und X/Y eintragen. Positiv = nach unten/rechts. Labelgröße in Punkt 2 auf 14 × 50 mm prüfen.',
+    'cal.hint': 'Kalibrierstreifen ohne Gap drucken, erste sichtbare Zahl ablesen und als Y eintragen. Y = weiße Gap-Zeilen oben; X = seitlicher Versatz. Labelgröße in Punkt 2 auf 14 × 50 mm prüfen.',
     'cal.x': 'Offset X (Dot)',
     'cal.y': 'Offset Y (Dot)',
     'cal.print': 'Kalibrierstreifen drucken',
     'cal.reset': 'Zurücksetzen',
-    'cal.testHint': 'Der Streifen wird ohne Offset gedruckt. Danach X/Y eintragen; die 1:1-Vorschau zeigt das kalibrierte Ergebnis. Y = 16 ist für diese Rolle getestet.',
+    'cal.testHint': 'Der Streifen wird ohne Gap gedruckt. Y = 16 bedeutet: 16 weiße Zeilen oben, danach 400 nutzbare Etikettzeilen. Bei 14 × 100 mm entsprechend 800 nutzbare Zeilen.',
     'print.print': 'Etikett drucken',
     'log.title': 'Protokoll',
     'footer': 'Läuft vollständig lokal im Browser. Es werden keine Daten an einen Server geschickt – nur an den ausgewählten Drucker.',
@@ -1311,12 +1311,12 @@ const I18N = {
     'content.processHint': 'The image is converted to black and white for thermal printing, fitted to the label size and rotated if it is landscape. Greys are dithered – the preview shows exactly what will be printed.',
     'print.title': '4 · Save and print',
     'cal.title': '5 · Calibration',
-    'cal.hint': 'Print the calibration strip without offset, read the first visible number, then set X/Y. Positive = down/right. Check the label size in section 2 is 14 × 50 mm.',
+    'cal.hint': 'Print the strip without gap, read the first visible number and enter it as Y. Y = white gap rows above; X = lateral offset. Check the label size in section 2 is 14 × 50 mm.',
     'cal.x': 'Offset X (dots)',
     'cal.y': 'Offset Y (dots)',
     'cal.print': 'Print calibration strip',
     'cal.reset': 'Reset',
-    'cal.testHint': 'The strip is printed without offset. Then enter X/Y; the 1:1 preview shows the calibrated result. Y = 16 is tested for this roll.',
+    'cal.testHint': 'The strip is printed without gap. Y = 16 means 16 white rows above, followed by 400 usable label rows. For 14 × 100 mm it is 800 usable rows.',
     'print.print': 'Print label',
     'log.title': 'Log',
     'footer': 'Runs entirely locally in the browser. No data is sent to a server – only to the selected printer.',
@@ -4296,14 +4296,16 @@ if (new URLSearchParams(location.search).has('selftest')) {
   }
 
   function shiftPrintCanvas(source) {
-    if (!calX && !calY) return source;
+    // calY means white gap rows *before* the label, not a shift that loses the bottom.
+    const gapRows = Math.max(0, calY);
+    if (!calX && !gapRows) return source;
     const out = document.createElement('canvas');
     out.width = source.width;
-    out.height = source.height;
+    out.height = source.height + gapRows;
     const ctx = out.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, out.width, out.height);
-    ctx.drawImage(source, calX, calY);
+    ctx.drawImage(source, calX, gapRows);
     return out;
   }
 
@@ -4333,7 +4335,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       }
     } catch (error) { /* localStorage can be disabled */ }
     calX = clamp(x, -48, 48);
-    calY = clamp(y, -48, 48);
+    calY = clamp(y, 0, 48);
     $('calX').value = String(calX);
     $('calY').value = String(calY);
   }
@@ -4346,7 +4348,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
 
   function updateCalibration() {
     calX = clamp(parseInt($('calX').value, 10) || 0, -48, 48);
-    calY = clamp(parseInt($('calY').value, 10) || 0, -48, 48);
+    calY = clamp(parseInt($('calY').value, 10) || 0, 0, 48);
     $('calX').value = String(calX);
     $('calY').value = String(calY);
     saveCalibration();
@@ -4390,7 +4392,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       const bytes = threshold(print);
       printBytes = bytes;
       printW = 96;
-      printH = height;
+      printH = print.height;
       drawPrintPreview(printBytes, printW, printH);
       updateButtons();
       $('editorSave').disabled = false;
