@@ -816,7 +816,7 @@
       <label><span data-i18n="cal.y">Offset Y (Dot)</span>
         <input id="calY" type="number" min="-48" max="48" step="1" value="24">
       </label>
-      <button type="button" id="calPrint" data-i18n="cal.print">Kalibrierrahmen drucken</button>
+      <button type="button" id="calPrint" data-i18n="cal.print">Kalibrierstreifen drucken</button>
       <button type="button" id="calReset" data-i18n="cal.reset">Zurücksetzen</button>
     </div>
     <p class="hint" data-i18n="cal.testHint">Der 1:1-Druck oben zeigt den kalibrierten Versatz. Für dieses 14 × 50-mm-Label ist Y = 24 getestet.</p>
@@ -1047,12 +1047,12 @@ const I18N = {
     'content.processHint': 'Das Bild wird automatisch in Schwarz-Weiß für den Thermodruck umgewandelt, auf die Etikettgröße gebracht und bei Querformat gedreht. Graustufen werden dabei gepunktet (Dithering) – die Vorschau zeigt genau das, was gedruckt wird.',
     'print.title': '4 · Speichern und Drucken',
     'cal.title': '5 · Kalibrierung',
-    'cal.hint': 'Zum Kalibrieren X/Y so einstellen, dass der Testrahmen auf allen vier Seiten gleichmäßig sitzt. Offset in Druckpunkten; positiv = nach unten/rechts.',
+    'cal.hint': 'Kalibrierstreifen ohne Offset drucken, erste sichtbare Zahl ablesen und X/Y eintragen. Positiv = nach unten/rechts. Labelgröße in Punkt 2 auf 14 × 50 mm prüfen.',
     'cal.x': 'Offset X (Dot)',
     'cal.y': 'Offset Y (Dot)',
-    'cal.print': 'Kalibrierrahmen drucken',
+    'cal.print': 'Kalibrierstreifen drucken',
     'cal.reset': 'Zurücksetzen',
-    'cal.testHint': 'Der Testrahmen dient nur der Lagekontrolle (kein Messstreifen). Labelgröße in Punkt 2 auf 14 × 50 mm prüfen. Y = 24 ist für diese Rolle getestet.',
+    'cal.testHint': 'Der Streifen wird ohne Offset gedruckt. Danach X/Y eintragen; die 1:1-Vorschau zeigt das kalibrierte Ergebnis. Y = 24 ist für diese Rolle getestet.',
     'print.print': 'Etikett drucken',
     'log.title': 'Protokoll',
     'footer': 'Läuft vollständig lokal im Browser. Es werden keine Daten an einen Server geschickt – nur an den ausgewählten Drucker.',
@@ -1311,12 +1311,12 @@ const I18N = {
     'content.processHint': 'The image is converted to black and white for thermal printing, fitted to the label size and rotated if it is landscape. Greys are dithered – the preview shows exactly what will be printed.',
     'print.title': '4 · Save and print',
     'cal.title': '5 · Calibration',
-    'cal.hint': 'Adjust X/Y until the test frame has equal margins on all four sides. Offset in printer dots; positive = down/right.',
+    'cal.hint': 'Print the calibration strip without offset, read the first visible number, then set X/Y. Positive = down/right. Check the label size in section 2 is 14 × 50 mm.',
     'cal.x': 'Offset X (dots)',
     'cal.y': 'Offset Y (dots)',
-    'cal.print': 'Print calibration frame',
+    'cal.print': 'Print calibration strip',
     'cal.reset': 'Reset',
-    'cal.testHint': 'The test frame is for alignment only (not a ruler). Check the label size in section 2 is 14 × 50 mm. Y = 24 is tested for this roll.',
+    'cal.testHint': 'The strip is printed without offset. Then enter X/Y; the 1:1 preview shows the calibrated result. Y = 24 is tested for this roll.',
     'print.print': 'Print label',
     'log.title': 'Log',
     'footer': 'Runs entirely locally in the browser. No data is sent to a server – only to the selected printer.',
@@ -4307,7 +4307,10 @@ if (new URLSearchParams(location.search).has('selftest')) {
     return out;
   }
 
-  function buildCalibrationTest() {
+  async function buildCalibrationTest() {
+    const img = new Image();
+    img.src = 'calibration-14x50.png';
+    await img.decode();
     const { height } = targetSize();
     const c = document.createElement('canvas');
     c.width = 96;
@@ -4315,20 +4318,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, 96, height);
-    ctx.fillStyle = '#000000';
-    // Same geometry as the app frame: 2 dots head sides, 24 dots label ends.
-    // fillRect keeps the lines solid after the 1-bit threshold.
-    const x = 2;
-    const y = 24;
-    const w = 92;
-    const h = height - 49;
-    ctx.fillRect(x, y, w, 2);
-    ctx.fillRect(x, y + h - 2, w, 2);
-    ctx.fillRect(x, y, 2, h);
-    ctx.fillRect(x + w - 2, y, 2, h);
-    // Centre cross
-    ctx.fillRect(47, 0, 2, height);
-    ctx.fillRect(0, Math.floor(height / 2) - 1, 96, 2);
+    ctx.drawImage(img, 0, 0);
     return c;
   }
 
@@ -4378,7 +4368,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       return;
     }
     const old = { bytes: printBytes, w: printW, h: printH };
-    const test = shiftPrintCanvas(buildCalibrationTest());
+    const test = await buildCalibrationTest();
     printBytes = threshold(test);
     printW = test.width;
     printH = test.height;
