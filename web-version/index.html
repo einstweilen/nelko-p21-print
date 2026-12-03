@@ -282,6 +282,50 @@
   .led-guide .hint { margin: 0; font-size: 12.5px; }
   @media (max-width: 820px) { .connect-layout { grid-template-columns: 1fr; } }
   @media (max-width: 600px) { .guide-row { grid-template-columns: 1fr; } }
+  .composition-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
+  .frame-field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .frame-field select { font: inherit; font-weight: 400; color: var(--text); padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 160px; }
+  .composition-row .hint.inline { margin: 0 0 8px; }
+  .clipart-panel { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 0 14px; }
+  .clipart-panel > summary { cursor: pointer; padding: 12px 0; font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .clipart-panel > summary::marker { color: var(--muted); }
+  .clipart-badge { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+  .clipart-body { padding: 0 0 14px; }
+  .clipart-controls { display: grid; grid-template-columns: minmax(0,1fr) 110px; gap: 10px; align-items: end; }
+  .clipart-controls label { display: grid; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .clipart-controls select, .clipart-controls input { width: 100%; }
+  .clipart-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 5px; max-height: 240px; overflow-y: auto; padding: 6px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .clipart-item { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 4px; border: 1px solid transparent; border-radius: 7px; background: var(--surface); cursor: grab; touch-action: none; user-select: none; }
+  .clipart-item:hover { border-color: var(--line-strong); background: var(--surface-2); }
+  .clipart-item img { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+  .drag-ghost { position: fixed; z-index: 9999; width: 44px; height: 44px; display: grid; place-items: center; pointer-events: none; transform: translate(-50%, -50%); background: #fff; border: 1px solid #93a4bb; border-radius: 8px; box-shadow: 0 6px 18px rgba(17, 24, 39, .22); opacity: .9; }
+  .drag-ghost img { width: 32px; height: 32px; image-rendering: pixelated; }
+  .sticker-list { display: grid; gap: 6px; margin-top: 10px; }
+  .sticker-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .sticker-item img { width: 22px; height: 22px; image-rendering: pixelated; flex: none; }
+  .sticker-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  .sticker-item button { padding: 3px 6px; font-size: 12px; border-radius: 6px; }
+  .sticker-item .sticker-scale { min-width: 28px; text-align: center; font-size: 12px; color: var(--muted); }
+  .sticker-clear { justify-self: start; font-size: 11.5px; padding: 3px 7px; }
+  .footer-sep { display: inline-block; margin: 0 6px; color: var(--muted); }
+  @media (max-width: 600px) { .clipart-controls { grid-template-columns: 1fr 1fr; } }
+  .editor-panel { margin-top: 4px; }
+  .editor-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .editor-toolbar button, .file-btn { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; background: var(--surface); color: var(--text); cursor: pointer; }
+  .file-btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+  .file-btn input { display: none; }
+  .editor-text-tools { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1.5fr) auto minmax(0,1fr); gap: 12px; align-items: end; margin-top: 12px; }
+  .editor-text-tools .field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .editor-text-tools .field select { width: 100%; }
+  .editor-size .range-row { display: flex; align-items: center; gap: 8px; }
+  .editor-size input[type="range"] { flex: 1; min-width: 80px; }
+  .editor-size output { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .editor-stage { margin-top: 12px; max-width: 100%; overflow: hidden; text-align: center; }
+  .editor-stage .canvas-container { margin: 0 auto; max-width: 100%; box-shadow: 0 10px 26px rgba(17, 24, 39, .12); border-radius: 6px; overflow: hidden; }
+  .editor-stage .canvas-container canvas { width: 100% !important; height: auto !important; max-width: 100%; }
+  .editor-frame-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .editor-panel .hint { margin-top: 10px; }
+  @media (max-width: 760px) { .editor-text-tools { grid-template-columns: 1fr 1fr; } .editor-size { grid-column: 1 / -1; } }
   .label-dimensions { margin: 16px 0 0; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
   .preview-tools { margin-top: 12px; }
   .preview {
@@ -328,7 +372,7 @@
   }
   .status-grid .k { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
   .status-grid .v { font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
-  .print-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .print-row { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
   .print-thumb { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .print-thumb canvas {
     display: block; background: #fff; border-radius: 3px;
@@ -495,9 +539,23 @@
 
   <section>
     <h2 data-i18n="content.title">3 · Inhalt</h2>
+    <div id="legacyEditor" hidden>
     <div class="mode-switch" role="group" aria-label="Inhaltstyp">
       <button type="button" id="modeImage" class="mode-btn active" data-i18n="content.image">Bild</button>
       <button type="button" id="modeText" class="mode-btn" data-i18n="content.text">Text</button>
+    </div>
+    <div class="composition-row">
+      <label class="frame-field"><span data-i18n="content.frame">Rahmen</span>
+        <select id="frameType">
+          <option value="none" selected data-i18n="frame.none">Kein Rahmen</option>
+          <option value="thin" data-i18n="frame.thin">Dünn</option>
+          <option value="double" data-i18n="frame.double">Doppelt</option>
+          <option value="rounded" data-i18n="frame.rounded">Abgerundet</option>
+          <option value="corners" data-i18n="frame.corners">Ecken</option>
+          <option value="dashed" data-i18n="frame.dashed">Gestrichelt</option>
+        </select>
+      </label>
+      <span class="hint inline" data-i18n="content.frameHint">Rahmen liegt unter Text/Bild; Icons kommen obenauf.</span>
     </div>
     <div id="imagePanel">
       <div class="row">
@@ -566,8 +624,36 @@
       </label>
       <p class="hint" data-i18n="content.sizeHint">Kurzer Text – das Etikett ist nur 14 × 40 mm. Zeilenumbrüche werden übernommen, lange Zeilen automatisch umbrochen.</p>
     </div>
+    <details id="clipartPanel" class="clipart-panel">
+      <summary>
+        <span data-i18n="clipart.title">Clipart</span>
+        <span id="clipartBadge" class="clipart-badge"></span>
+      </summary>
+      <div class="clipart-body">
+        <div class="clipart-controls">
+          <label><span data-i18n="clipart.category">Kategorie</span>
+            <select id="clipartCategory"></select>
+          </label>
+          <label><span data-i18n="clipart.size">Icon-Größe</span>
+            <select id="clipartScale">
+              <option value="1">1×</option>
+              <option value="2" selected>2×</option>
+              <option value="3">3×</option>
+              <option value="4">4×</option>
+            </select>
+          </label>
+          <label><span data-i18n="clipart.search">Suchen</span>
+            <input id="clipartSearch" type="search" data-i18n-placeholder="clipart.searchPlaceholder">
+          </label>
+        </div>
+        <p id="clipartHint" class="hint">Kategorie wählen und ein Icon auf das Etikett ziehen oder anklicken.</p>
+        <div id="clipartGrid" class="clipart-grid"></div>
+        <div id="stickerList" class="sticker-list" hidden></div>
+      </div>
+    </details>
+
     <p id="labelDimensions" class="label-dimensions" aria-live="polite">14 mm (96 px) × 40 mm (320 px)</p>
-    <div class="preview"><canvas id="preview" width="96" height="320"></canvas></div>
+    <div class="preview" id="previewStage"><canvas id="preview" width="96" height="320"></canvas></div>
     <div class="row preview-tools">
       <button type="button" id="rotateLeft" disabled>↺ 90°</button>
       <button type="button" id="rotateRight" disabled>↻ 90°</button>
@@ -581,11 +667,102 @@
       Etikettgröße gebracht und bei Querformat gedreht. Graustufen werden dabei gepunktet
       (Dithering) – die Vorschau zeigt genau das, was gedruckt wird.
     </p>
+    </div>
+
+    <div id="editorPanel" class="editor-panel">
+      <div class="editor-toolbar">
+        <button type="button" id="editorAddText" data-i18n="editor.addText">Text hinzufügen</button>
+        <label class="file-btn"><span data-i18n="editor.addImage">Bild hinzufügen</span><input id="editorImageFile" type="file" accept="image/*"></label>
+        <button type="button" id="editorDelete" disabled data-i18n="editor.delete">Auswahl löschen</button>
+      </div>
+
+      <div class="editor-text-tools">
+        <label class="field"><span data-i18n="content.font">Schriftart</span>
+          <select id="editorFont">
+            <optgroup label="Pixel / Bitmap" data-i18n-label="fontGroup.bitmap">
+              <option value="pixel" data-i18n="font.pixel">Pixel (Silkscreen)</option>
+              <option value="bitmap" data-i18n="font.bitmap">8-Bit Pixel</option>
+              <option value="tiny" data-i18n="font.tiny">Tiny5</option>
+              <option value="micro" data-i18n="font.micro">Micro 5</option>
+              <option value="spleen16" data-i18n="font.spleen16">Spleen 8×16</option>
+              <option value="spleen12" data-i18n="font.spleen12">Spleen 6×12</option>
+              <option value="departure" data-i18n="font.departure">Departure Mono</option>
+              <option value="operator8" data-i18n="font.operator8">Pixel Operator 8</option>
+            </optgroup>
+            <optgroup label="Vektor" data-i18n-label="fontGroup.vector">
+              <option value="sans" selected data-i18n="font.sans">Sans (Arial)</option>
+              <option value="serif" data-i18n="font.serif">Serif (Georgia)</option>
+              <option value="mono" data-i18n="font.mono">Mono (Menlo)</option>
+              <option value="narrow" data-i18n="font.narrow">Schmal (Arial Narrow)</option>
+              <option value="rounded" data-i18n="font.rounded">Rund (Arial Rounded)</option>
+            </optgroup>
+          </select>
+        </label>
+        <label class="field editor-size"><span data-i18n="content.size">Schriftgröße</span>
+          <span class="range-row">
+            <input type="range" id="editorSize" min="8" max="72" step="2" value="32">
+            <output id="editorSizeOut">32 Dot ≈ 4,0 mm</output>
+          </span>
+        </label>
+        <label class="chk"><input type="checkbox" id="editorBold" checked> <span data-i18n="content.bold">Fett</span></label>
+        <label class="field"><span data-i18n="content.align">Ausrichtung</span>
+          <select id="editorAlign">
+            <option value="left" data-i18n="align.left">Links</option>
+            <option value="center" selected data-i18n="align.center">Mitte</option>
+            <option value="right" data-i18n="align.right">Rechts</option>
+          </select>
+        </label>
+      </div>
+
+      <p id="editorHint" class="hint" data-i18n="editor.hint">Text auswählen oder hinzufügen; Doppelklick auf dem Canvas zum Bearbeiten.</p>
+      <p id="editorDimensions" class="label-dimensions" aria-live="polite">14 mm (96 px) × 40 mm (320 px)</p>
+      <div class="editor-stage"><canvas id="editorCanvas" width="640" height="192"></canvas></div>
+
+      <div class="editor-frame-row">
+        <label class="frame-field"><span data-i18n="content.frame">Rahmen</span>
+          <select id="editorFrameType">
+            <option value="none" selected data-i18n="frame.none">Kein Rahmen</option>
+            <option value="thin" data-i18n="frame.thin">Dünn</option>
+            <option value="double" data-i18n="frame.double">Doppelt</option>
+            <option value="rounded" data-i18n="frame.rounded">Abgerundet</option>
+            <option value="corners" data-i18n="frame.corners">Ecken</option>
+            <option value="dashed" data-i18n="frame.dashed">Gestrichelt</option>
+          </select>
+        </label>
+      </div>
+
+      <details id="editorClipartPanel" class="clipart-panel">
+        <summary>
+          <span data-i18n="clipart.title">Clipart</span>
+          <span id="editorClipartBadge" class="clipart-badge"></span>
+        </summary>
+        <div class="clipart-body">
+          <div class="clipart-controls">
+            <label><span data-i18n="clipart.category">Kategorie</span>
+              <select id="editorCategory"></select>
+            </label>
+            <label><span data-i18n="clipart.size">Icon-Größe</span>
+              <select id="editorIconScale">
+                <option value="1">1×</option>
+                <option value="2" selected>2×</option>
+                <option value="3">3×</option>
+                <option value="4">4×</option>
+              </select>
+            </label>
+          </div>
+          <p id="editorClipartHint" class="hint">Kategorie wählen und ein Icon auf das Etikett ziehen oder anklicken.</p>
+          <div id="editorClipartGrid" class="clipart-grid"></div>
+          <div id="editorStickerList" class="sticker-list" hidden></div>
+        </div>
+      </details>
+
+    </div>
   </section>
 
   <section>
-    <h2 data-i18n="print.title">4 · Drucken</h2>
+    <h2 data-i18n="print.title">4 · Speichern und Drucken</h2>
     <div class="print-row">
+      <button id="editorSave" disabled data-i18n="content.save">Etikett speichern</button>
       <div class="print-thumb">
         <canvas id="printPreview" width="96" height="320" aria-hidden="true"></canvas>
         <span class="print-thumb-label">1:1</span>
@@ -606,10 +783,13 @@
     </p>
     <p class="repo-link">
       <a href="https://github.com/einstweilen/nelko-p21-print" target="_blank" rel="noopener">GitHub Repo</a>
+      <span class="footer-sep" aria-hidden="true">•</span>
+      <a href="licenses.html" data-i18n="footer.licenses">Lizenzen und Credits</a>
     </p>
   </footer>
 </main>
 
+<script src="clipart/manifest.js"></script>
 <script>
 'use strict';
 
@@ -744,6 +924,50 @@ const I18N = {
     'align.center': 'Mitte',
     'align.right': 'Rechts',
     'content.bold': 'Fett',
+    'content.frame': 'Rahmen',
+    'content.frameHint': 'Rahmen liegt unter Text/Bild; Icons kommen obenauf.',
+    'frame.none': 'Kein Rahmen',
+    'frame.thin': 'Dünn',
+    'frame.double': 'Doppelt',
+    'frame.rounded': 'Abgerundet',
+    'frame.corners': 'Ecken',
+    'frame.dashed': 'Gestrichelt',
+    'clipart.title': 'Clipart',
+    'clipart.category': 'Kategorie',
+    'clipart.size': 'Icon-Größe',
+    'clipart.search': 'Suchen',
+    'clipart.searchPlaceholder': 'Name filtern …',
+    'clipart.choose': 'Kategorie wählen …',
+    'clipart.hint': 'Kategorie wählen und ein Icon auf das Etikett ziehen oder anklicken.',
+    'clipart.dragHint': 'Icon auf das Etikett ziehen oder anklicken.',
+    'clipart.empty': 'Keine Icons gefunden.',
+    'clipart.icons': 'Icons',
+    'clipart.one': '1 Icon',
+    'clipart.clear': 'Alle entfernen',
+    'clipart.remove': 'Entfernen',
+    'clipart.smaller': 'Kleiner',
+    'clipart.larger': 'Größer',
+    'clipart.added': 'Icon hinzugefügt: {name}',
+    'clipart.cat.software': 'Software',
+    'clipart.cat.tools': 'Werkzeuge',
+    'clipart.cat.media': 'Medien',
+    'clipart.cat.rpg': 'RPG',
+    'clipart.cat.platforms': 'Plattformen',
+    'clipart.cat.boardgames': 'Brettspiele',
+    'clipart.cat.controller': 'Controller',
+    'clipart.cat.map': 'Karten',
+    'clipart.cat.alchemy': 'Alchemie',
+    'clipart.cat.travel': 'Reisen',
+    'clipart.cat.food': 'Essen',
+    'clipart.cat.weather': 'Wetter',
+    'clipart.cat.sports': 'Sport',
+    'clipart.cat.hats': 'Hüte',
+    'clipart.cat.cosmetics': 'Kosmetik',
+    'clipart.cat.arrows': 'Pfeile',
+    'clipart.cat.emoji': 'Emoji',
+    'clipart.cat.warfare': 'Krieg',
+    'clipart.cat.misc': 'Sonstiges',
+    'footer.licenses': 'Lizenzen und Credits',
     'content.size': 'Schriftgröße',
     'content.pixelHintGrid': 'Pixelraster: {grid} Dot – die Größe rastet auf Vielfache ein.',
     'content.pixelHintNone': 'Tipp: Pixel-Schriften (z. B. Silkscreen) sind bei kleinen Größen schärfer als Vektor-Schriften.',
@@ -752,7 +976,7 @@ const I18N = {
     'content.view': 'Ansicht: {deg}°',
     'content.viewNote': 'Ansicht gedreht – gedruckt wird im Etikettformat.',
     'content.processHint': 'Das Bild wird automatisch in Schwarz-Weiß für den Thermodruck umgewandelt, auf die Etikettgröße gebracht und bei Querformat gedreht. Graustufen werden dabei gepunktet (Dithering) – die Vorschau zeigt genau das, was gedruckt wird.',
-    'print.title': '4 · Drucken',
+    'print.title': '4 · Speichern und Drucken',
     'print.print': 'Etikett drucken',
     'log.title': 'Protokoll',
     'footer': 'Läuft vollständig lokal im Browser. Es werden keine Daten an einen Server geschickt – nur an den ausgewählten Drucker.',
@@ -939,6 +1163,50 @@ const I18N = {
     'align.center': 'Center',
     'align.right': 'Right',
     'content.bold': 'Bold',
+    'content.frame': 'Frame',
+    'content.frameHint': 'The frame sits below text/images; icons go on top.',
+    'frame.none': 'No frame',
+    'frame.thin': 'Thin',
+    'frame.double': 'Double',
+    'frame.rounded': 'Rounded',
+    'frame.corners': 'Corners',
+    'frame.dashed': 'Dashed',
+    'clipart.title': 'Clipart',
+    'clipart.category': 'Category',
+    'clipart.size': 'Icon size',
+    'clipart.search': 'Search',
+    'clipart.searchPlaceholder': 'Filter by name …',
+    'clipart.choose': 'Choose category …',
+    'clipart.hint': 'Choose a category, then drag an icon onto the label or click it.',
+    'clipart.dragHint': 'Drag an icon onto the label or click it.',
+    'clipart.empty': 'No icons found.',
+    'clipart.icons': 'icons',
+    'clipart.one': '1 icon',
+    'clipart.clear': 'Remove all',
+    'clipart.remove': 'Remove',
+    'clipart.smaller': 'Smaller',
+    'clipart.larger': 'Larger',
+    'clipart.added': 'Icon added: {name}',
+    'clipart.cat.software': 'Software',
+    'clipart.cat.tools': 'Tools',
+    'clipart.cat.media': 'Media',
+    'clipart.cat.rpg': 'RPG',
+    'clipart.cat.platforms': 'Platforms',
+    'clipart.cat.boardgames': 'Board games',
+    'clipart.cat.controller': 'Controllers',
+    'clipart.cat.map': 'Maps',
+    'clipart.cat.alchemy': 'Alchemy',
+    'clipart.cat.travel': 'Travel',
+    'clipart.cat.food': 'Food',
+    'clipart.cat.weather': 'Weather',
+    'clipart.cat.sports': 'Sports',
+    'clipart.cat.hats': 'Hats',
+    'clipart.cat.cosmetics': 'Cosmetics',
+    'clipart.cat.arrows': 'Arrows',
+    'clipart.cat.emoji': 'Emoji',
+    'clipart.cat.warfare': 'Warfare',
+    'clipart.cat.misc': 'Misc',
+    'footer.licenses': 'Licenses and credits',
     'content.size': 'Font size',
     'content.pixelHintGrid': 'Pixel grid: {grid} dots – the size snaps to multiples.',
     'content.pixelHintNone': 'Tip: pixel fonts (e.g. Silkscreen) are sharper at small sizes than vector fonts.',
@@ -947,7 +1215,7 @@ const I18N = {
     'content.view': 'View: {deg}°',
     'content.viewNote': 'View rotated – printing uses the label format.',
     'content.processHint': 'The image is converted to black and white for thermal printing, fitted to the label size and rotated if it is landscape. Greys are dithered – the preview shows exactly what will be printed.',
-    'print.title': '4 · Print',
+    'print.title': '4 · Save and print',
     'print.print': 'Print label',
     'log.title': 'Log',
     'footer': 'Runs entirely locally in the browser. No data is sent to a server – only to the selected printer.',
@@ -1099,6 +1367,9 @@ function applyLanguage(lang, persist = false) {
   updateLedDescription();
   updateSymbolToggle();
   updateFileNameLabel();
+  renderClipartCategories();
+  updateClipartHint();
+  renderStickerList();
   renderPreview();
   if (persist) {
     try { localStorage.setItem(LANG_KEY, language); } catch (error) { /* ignore */ }
@@ -1115,6 +1386,11 @@ let mode = 'image';
 let printBytes = null;
 let printW = 0;
 let printH = 0;
+const stickers = [];
+let iconPrintScale = 2;
+const clipartCache = new Map();
+let paletteDrag = null;
+let clipartSearchTerm = '';
 let busy = false;
 let statusBusy = false;
 let rxBuffer = new Uint8Array(0);
@@ -1859,15 +2135,407 @@ async function loadFile(file) {
   renderPreview();
 }
 
+
+/* ------------------------------------------------------- Composition */
+
+const CLIPART_CATEGORY_ORDER = [
+  'software', 'tools', 'media', 'rpg', 'platforms', 'boardgames', 'controller',
+  'map', 'alchemy', 'travel', 'food', 'weather', 'sports', 'hats',
+  'cosmetics', 'arrows', 'emoji', 'warfare', 'misc',
+];
+
+function clipartCategoryLabel(cat) {
+  const key = `clipart.cat.${cat}`;
+  const label = t(key);
+  return label === key ? cat : label;
+}
+
+function drawFrame(ctx, width, height, type) {
+  if (!type || type === 'none') return;
+  ctx.fillStyle = '#000000';
+  ctx.strokeStyle = '#000000';
+  const inset = 2;
+  const t = 1;
+  const box = (i, w) => {
+    ctx.fillRect(i, i, width - i * 2, w);
+    ctx.fillRect(i, height - i - w, width - i * 2, w);
+    ctx.fillRect(i, i, w, height - i * 2);
+    ctx.fillRect(width - i - w, i, w, height - i * 2);
+  };
+  if (type === 'thin') {
+    box(inset, t);
+  } else if (type === 'double') {
+    box(inset, t);
+    box(inset + 3, t);
+  } else if (type === 'rounded') {
+    const i = 3;
+    const r = 6;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(i + r, i);
+    ctx.lineTo(width - i - r, i);
+    ctx.quadraticCurveTo(width - i, i, width - i, i + r);
+    ctx.lineTo(width - i, height - i - r);
+    ctx.quadraticCurveTo(width - i, height - i, width - i - r, height - i);
+    ctx.lineTo(i + r, height - i);
+    ctx.quadraticCurveTo(i, height - i, i, height - i - r);
+    ctx.lineTo(i, i + r);
+    ctx.quadraticCurveTo(i, i, i + r, i);
+    ctx.stroke();
+  } else if (type === 'corners') {
+    const i = inset;
+    const len = 10;
+    const w = t;
+    ctx.fillRect(i, i, len, w);
+    ctx.fillRect(i, i, w, len);
+    ctx.fillRect(width - i - len, i, len, w);
+    ctx.fillRect(width - i - w, i, w, len);
+    ctx.fillRect(i, height - i - w, len, w);
+    ctx.fillRect(i, height - i - len, w, len);
+    ctx.fillRect(width - i - len, height - i - w, len, w);
+    ctx.fillRect(width - i - w, height - i - len, w, len);
+  } else if (type === 'dashed') {
+    const i = inset;
+    const dash = 3;
+    const gap = 3;
+    for (let x = i; x < width - i; x += dash + gap) {
+      const w = Math.min(dash, width - i - x);
+      ctx.fillRect(x, i, w, t);
+      ctx.fillRect(x, height - i - t, w, t);
+    }
+    for (let y = i; y < height - i; y += dash + gap) {
+      const h = Math.min(dash, height - i - y);
+      ctx.fillRect(i, y, t, h);
+      ctx.fillRect(width - i - t, y, t, h);
+    }
+  }
+}
+
+function clampStickers(width, height) {
+  for (const sticker of stickers) {
+    const w = sticker.w * sticker.scale;
+    const h = sticker.h * sticker.scale;
+    sticker.x = clamp(sticker.x, 0, Math.max(0, width - w));
+    sticker.y = clamp(sticker.y, 0, Math.max(0, height - h));
+  }
+}
+
+function buildComposition(baseBytes, width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+  drawFrame(ctx, width, height, $('frameType').value);
+  if (baseBytes) {
+    const base = bitmapToCanvas(baseBytes, width, height);
+    ctx.globalCompositeOperation = 'darken';
+    ctx.drawImage(base, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.imageSmoothingEnabled = false;
+  for (const sticker of stickers) {
+    const img = clipartCache.get(sticker.file);
+    if (!img || !img.complete || !img.naturalWidth) continue;
+    ctx.drawImage(
+      img,
+      sticker.x,
+      sticker.y,
+      sticker.w * sticker.scale,
+      sticker.h * sticker.scale
+    );
+  }
+  return packBlackWhite(canvas);
+}
+
+function displayToPrint(x, y, width, height) {
+  const swap = viewRotation % 180 !== 0;
+  const displayW = swap ? height : width;
+  const displayH = swap ? width : height;
+  const radians = viewRotation * Math.PI / 180;
+  const dx = x - displayW / 2;
+  const dy = y - displayH / 2;
+  return {
+    x: dx * Math.cos(radians) + dy * Math.sin(radians) + width / 2,
+    y: -dx * Math.sin(radians) + dy * Math.cos(radians) + height / 2,
+  };
+}
+
+function getClipartImage(file) {
+  if (clipartCache.has(file)) return clipartCache.get(file);
+  const img = new Image();
+  img.src = `clipart/${file}`;
+  img.decoding = 'async';
+  img.onload = () => {
+    if (stickers.some((sticker) => sticker.file === file)) renderPreview();
+  };
+  img.onerror = () => log(t('clipart.added', { name: file }), 'err');
+  clipartCache.set(file, img);
+  return img;
+}
+
+function changeStickerScale(index, delta) {
+  const sticker = stickers[index];
+  if (!sticker) return;
+  sticker.scale = clamp(sticker.scale + delta, 1, 4);
+  const { width, height } = targetSize();
+  clampStickers(width, height);
+  renderPreview();
+  renderStickerList();
+}
+
+function renderStickerList() {
+  const list = $('stickerList');
+  list.innerHTML = '';
+  if (!stickers.length) {
+    list.hidden = true;
+    return;
+  }
+  list.hidden = false;
+  const head = document.createElement('div');
+  head.className = 'sticker-item';
+  const count = document.createElement('span');
+  count.className = 'sticker-name';
+  count.textContent = stickers.length === 1
+    ? t('clipart.one')
+    : `${stickers.length} ${t('clipart.icons')}`;
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'sticker-clear';
+  clear.textContent = t('clipart.clear');
+  clear.addEventListener('click', () => {
+    stickers.length = 0;
+    renderPreview();
+    renderStickerList();
+  });
+  head.append(count, clear);
+  list.append(head);
+
+  stickers.forEach((sticker, index) => {
+    const row = document.createElement('div');
+    row.className = 'sticker-item';
+    const img = document.createElement('img');
+    img.src = `clipart/${sticker.file}`;
+    img.alt = sticker.name;
+    const name = document.createElement('span');
+    name.className = 'sticker-name';
+    name.textContent = sticker.name;
+    const smaller = document.createElement('button');
+    smaller.type = 'button';
+    smaller.textContent = '−';
+    smaller.title = t('clipart.smaller');
+    smaller.addEventListener('click', () => changeStickerScale(index, -1));
+    const scale = document.createElement('span');
+    scale.className = 'sticker-scale';
+    scale.textContent = `${sticker.scale}×`;
+    const larger = document.createElement('button');
+    larger.type = 'button';
+    larger.textContent = '+';
+    larger.title = t('clipart.larger');
+    larger.addEventListener('click', () => changeStickerScale(index, 1));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.title = t('clipart.remove');
+    remove.addEventListener('click', () => {
+      stickers.splice(index, 1);
+      renderPreview();
+      renderStickerList();
+    });
+    row.append(img, name, smaller, scale, larger, remove);
+    list.append(row);
+  });
+}
+
+function updateClipartHint() {
+  const category = $('clipartCategory').value;
+  const count = $('clipartGrid').childElementCount;
+  if (!category) {
+    $('clipartHint').textContent = t('clipart.hint');
+  } else if (!count) {
+    $('clipartHint').textContent = t('clipart.empty');
+  } else {
+    $('clipartHint').textContent = t('clipart.dragHint');
+  }
+}
+
+function renderClipartCategories() {
+  const clipart = Array.isArray(window.CLIPART) ? window.CLIPART : [];
+  const select = $('clipartCategory');
+  if (!clipart.length) {
+    $('clipartPanel').hidden = true;
+    return;
+  }
+  const current = select.value;
+  const counts = {};
+  for (const entry of clipart) counts[entry.c] = (counts[entry.c] || 0) + 1;
+  select.innerHTML = '';
+  for (const key of CLIPART_CATEGORY_ORDER) {
+    if (!counts[key]) continue;
+    const option = document.createElement('option');
+    option.value = key;
+    option.textContent = `${clipartCategoryLabel(key)} (${counts[key]})`;
+    select.append(option);
+  }
+  select.value = current && counts[current] ? current : (counts.software ? 'software' : CLIPART_CATEGORY_ORDER.find((key) => counts[key]));
+  $('clipartBadge').textContent = String(clipart.length);
+}
+
+function renderClipartGrid() {
+  const clipart = Array.isArray(window.CLIPART) ? window.CLIPART : [];
+  const category = $('clipartCategory').value;
+  const term = $('clipartSearch').value.trim().toLowerCase();
+  const grid = $('clipartGrid');
+  grid.innerHTML = '';
+  if (!category) {
+    updateClipartHint();
+    return;
+  }
+  const items = clipart.filter((entry) => entry.c === category
+    && (!term
+      || entry.n.toLowerCase().includes(term)
+      || entry.f.toLowerCase().includes(term)));
+  const fragment = document.createDocumentFragment();
+  for (const entry of items) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'clipart-item';
+    button.title = entry.n;
+    button.dataset.file = entry.f;
+    const img = document.createElement('img');
+    img.src = `clipart/${entry.f}`;
+    img.alt = entry.n;
+    img.loading = 'lazy';
+    img.draggable = false;
+    button.append(img);
+    button.addEventListener('pointerdown', (event) => startPaletteDrag(event, entry, button));
+    button.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        addSticker(entry, { x: targetSize().width / 2, y: targetSize().height / 2 });
+      }
+    });
+    fragment.append(button);
+  }
+  grid.append(fragment);
+  updateClipartHint();
+}
+
+function initClipart() {
+  const clipart = Array.isArray(window.CLIPART) ? window.CLIPART : [];
+  if (!clipart.length) {
+    $('clipartPanel').hidden = true;
+    return;
+  }
+  renderClipartCategories();
+  renderClipartGrid();
+  renderStickerList();
+}
+
+function addSticker(entry, point) {
+  const { width, height } = targetSize();
+  const scale = clamp(parseInt($('clipartScale').value, 10) || iconPrintScale, 1, 4);
+  const w = (entry.w || 16) * scale;
+  const h = (entry.h || 16) * scale;
+  const sticker = {
+    file: entry.f,
+    name: entry.n,
+    w: entry.w || 16,
+    h: entry.h || 16,
+    scale,
+    x: clamp(point.x - w / 2, 0, Math.max(0, width - w)),
+    y: clamp(point.y - h / 2, 0, Math.max(0, height - h)),
+  };
+  stickers.push(sticker);
+  getClipartImage(entry.f);
+  log(t('clipart.added', { name: entry.n }), 'ok');
+  renderPreview();
+  renderStickerList();
+}
+
+function startPaletteDrag(event, entry, button) {
+  if (event.button !== undefined && event.button !== 0) return;
+  if (paletteDrag) return;
+  event.preventDefault();
+  const ghost = document.createElement('div');
+  ghost.className = 'drag-ghost';
+  const img = new Image();
+  img.src = `clipart/${entry.f}`;
+  img.alt = '';
+  ghost.append(img);
+  document.body.append(ghost);
+  paletteDrag = {
+    entry,
+    button,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false,
+    ghost,
+  };
+  movePaletteGhost(event.clientX, event.clientY);
+  try { button.setPointerCapture(event.pointerId); } catch (error) { /* synthetic events */ }
+}
+
+function movePaletteGhost(x, y) {
+  if (!paletteDrag) return;
+  paletteDrag.ghost.style.left = `${x}px`;
+  paletteDrag.ghost.style.top = `${y}px`;
+}
+
+function onPalettePointerMove(event) {
+  if (!paletteDrag || event.pointerId !== paletteDrag.pointerId) return;
+  event.preventDefault();
+  const dx = event.clientX - paletteDrag.startX;
+  const dy = event.clientY - paletteDrag.startY;
+  if (Math.hypot(dx, dy) > 6) paletteDrag.moved = true;
+  movePaletteGhost(event.clientX, event.clientY);
+}
+
+function onPalettePointerUp(event) {
+  if (!paletteDrag || event.pointerId !== paletteDrag.pointerId) return;
+  event.preventDefault();
+  const state = paletteDrag;
+  paletteDrag = null;
+  state.ghost.remove();
+  try { state.button.releasePointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+  const preview = $('preview');
+  const rect = preview.getBoundingClientRect();
+  const inside = event.clientX >= rect.left && event.clientX <= rect.right
+    && event.clientY >= rect.top && event.clientY <= rect.bottom;
+  const { width, height } = targetSize();
+  if (state.moved && inside) {
+    const displayX = (event.clientX - rect.left) * (preview.width / rect.width);
+    const displayY = (event.clientY - rect.top) * (preview.height / rect.height);
+    addSticker(state.entry, displayToPrint(displayX, displayY, width, height));
+  } else if (!state.moved) {
+    addSticker(state.entry, { x: width / 2, y: height / 2 });
+  }
+}
+
+function onPalettePointerCancel() {
+  if (!paletteDrag) return;
+  paletteDrag.ghost.remove();
+  try { paletteDrag.button.releasePointerCapture(paletteDrag.pointerId); } catch (error) { /* ignore */ }
+  paletteDrag = null;
+}
+
 function renderPreview() {
   updateLabelDimensions();
   const { width, height } = targetSize();
-  let bytes = null;
+  clampStickers(width, height);
+  let base = null;
   if (mode === 'text') {
-    if ($('labelText').value.trim()) bytes = buildTextBitmap($('labelText').value, width, height);
+    if ($('labelText').value.trim()) base = buildTextBitmap($('labelText').value, width, height);
   } else if (sourceImage) {
-    bytes = buildBitmap(sourceImage, width, height);
+    base = buildBitmap(sourceImage, width, height);
   }
+  const hasFrame = $('frameType').value !== 'none';
+  const hasStickers = stickers.length > 0;
+  const bytes = (base || hasFrame || hasStickers)
+    ? ((hasFrame || hasStickers) ? buildComposition(base, width, height) : base)
+    : null;
 
   if (!bytes) {
     printBytes = null;
@@ -2181,6 +2849,13 @@ $('symbolToggle').addEventListener('click', () => {
   setSymbolPalette($('symbolPalette').hidden);
 });
 
+$('frameType').addEventListener('change', renderPreview);
+$('clipartCategory').addEventListener('change', renderClipartGrid);
+$('clipartSearch').addEventListener('input', renderClipartGrid);
+window.addEventListener('pointermove', onPalettePointerMove, { passive: false });
+window.addEventListener('pointerup', onPalettePointerUp);
+window.addEventListener('pointercancel', onPalettePointerCancel);
+
 function setMode(next) {
   mode = next;
   $('modeImage').classList.toggle('active', next === 'image');
@@ -2301,6 +2976,7 @@ try { savedTheme = localStorage.getItem(THEME_KEY); } catch (error) { /* ignore 
 applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
 
 $('languageSelect').addEventListener('change', (event) => applyLanguage(event.target.value, true));
+initClipart();
 applyLanguage(detectLanguage());
 log(t('log.ready'));
 
@@ -2378,5 +3054,715 @@ if (new URLSearchParams(location.search).has('selftest')) {
   })();
 }
 </script>
+<script src="vendor/fabric.min.js"></script>
+<script>
+(() => {
+  if (typeof fabric === 'undefined' || !document.getElementById('editorCanvas')) return;
+
+  const $ = (id) => document.getElementById(id);
+  const SCALE = 2;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  let editorCanvas = null;
+  let frameObject = null;
+  let exportTimer = null;
+  let iconPrintScale = 2;
+  let paletteDrag = null;
+  const iconCache = new Map();
+
+  const catLabel = (cat) => {
+    const key = `clipart.cat.${cat}`;
+    const label = t(key);
+    return label === key ? cat : label;
+  };
+
+  Object.assign(I18N.de, {
+    'editor.addText': 'Text hinzufügen',
+    'editor.addImage': 'Bild hinzufügen',
+    'editor.delete': 'Auswahl löschen',
+    'editor.hint': 'Text auswählen oder hinzufügen; Doppelklick auf dem Canvas zum Bearbeiten.',
+    'editor.textSelected': 'Text ausgewählt – Doppelklick auf dem Canvas zum Bearbeiten.',
+    'editor.processHint': 'Text, Bild, Rahmen und Icons werden direkt auf dem Canvas komponiert; „Etikett speichern“ und „Drucken“ nutzen das fertige 1-Bit-Bild.',
+    'editor.printInfo': '{w} × {h} Dot · {n} Byte',
+  });
+  Object.assign(I18N.en, {
+    'editor.addText': 'Add text',
+    'editor.addImage': 'Add image',
+    'editor.delete': 'Delete selection',
+    'editor.hint': 'Select or add text; double-click on the canvas to edit.',
+    'editor.textSelected': 'Text selected – double-click on the canvas to edit.',
+    'editor.processHint': 'Text, images, frames and icons are composed directly on the canvas; “Save label” and “Print” use the finished 1-bit image.',
+    'editor.printInfo': '{w} × {h} dots · {n} bytes',
+  });
+
+  const initial = targetSize();
+  let W = initial.height * SCALE;
+  let H = initial.width * SCALE;
+  const canvasEl = $('editorCanvas');
+  canvasEl.width = W;
+  canvasEl.height = H;
+  editorCanvas = new fabric.Canvas('editorCanvas', {
+    backgroundColor: '#ffffff',
+    preserveObjectStacking: true,
+    selection: true,
+    width: W,
+    height: H,
+  });
+  editorCanvas.contextContainer.imageSmoothingEnabled = false;
+
+  function selectedText() {
+    const obj = editorCanvas.getActiveObject();
+    return obj && obj.data && obj.data.text ? obj : null;
+  }
+
+  function editorFontGrid() {
+    return FONT_GRIDS[$('editorFont').value] || 0;
+  }
+
+  function snapEditorSize(size) {
+    const grid = editorFontGrid();
+    if (!grid) return clamp(size, 12, 72);
+    const max = Math.floor(72 / grid) * grid;
+    return clamp(Math.round(size / grid) * grid, grid, max);
+  }
+
+  function editorMm(size) {
+    const mm = (size / DPI * 25.4).toFixed(1);
+    return language === 'de' ? mm.replace('.', ',') : mm;
+  }
+
+  function updateEditorSizeOutput() {
+    const size = clamp(parseInt($('editorSize').value, 10) || 32, 8, 72);
+    $('editorSizeOut').textContent = t('font.sizeOut', { size, mm: editorMm(size) });
+  }
+
+  function updateEditorSizeControl() {
+    const grid = editorFontGrid();
+    const slider = $('editorSize');
+    const current = clamp(parseInt(slider.value, 10) || 32, 8, 72);
+    if (grid) {
+      slider.min = String(grid);
+      slider.step = String(grid);
+      slider.max = String(Math.floor(72 / grid) * grid);
+      slider.value = String(snapEditorSize(current));
+    } else {
+      slider.min = '12';
+      slider.step = '2';
+      slider.max = '72';
+      slider.value = String(clamp(Math.round(current / 2) * 2, 12, 72));
+    }
+    updateEditorSizeOutput();
+  }
+
+  function updateEditorBoldAvailability() {
+    const family = $('editorFont').value;
+    const supported = !PIXEL_FONTS.has(family) || BOLD_PIXEL_FONTS.has(family);
+    $('editorBold').disabled = !supported;
+    if (!supported) $('editorBold').checked = false;
+  }
+
+  function updateEditorTextHint() {
+    const text = selectedText();
+    $('editorHint').textContent = text ? t('editor.textSelected') : t('editor.hint');
+    $('editorDelete').disabled = !editorCanvas.getActiveObject()
+      || (editorCanvas.getActiveObject().data && editorCanvas.getActiveObject().data.frame);
+  }
+
+  function syncEditorSelection() {
+    const text = selectedText();
+    if (text) {
+      const data = text.data || {};
+      if (data.fontKey) $('editorFont').value = data.fontKey;
+      const dots = clamp(Math.round(text.fontSize / SCALE), 8, 72);
+      $('editorSize').value = String(snapEditorSize(dots));
+      $('editorBold').checked = text.fontWeight === 'bold';
+      $('editorAlign').value = text.textAlign || 'center';
+      updateEditorBoldAvailability();
+      updateEditorSizeControl();
+    } else {
+      const icon = editorCanvas.getActiveObject();
+      if (icon && icon.data && icon.data.icon) {
+        iconPrintScale = icon.data.printScale;
+        $('editorIconScale').value = String(iconPrintScale);
+      }
+      $('editorDelete').disabled = !editorCanvas.getActiveObject();
+    }
+    updateEditorTextHint();
+  }
+
+  function applyTextStyle() {
+    const text = selectedText();
+    const fontKey = $('editorFont').value;
+    const sizeDots = snapEditorSize(parseInt($('editorSize').value, 10) || 32);
+    const bold = $('editorBold').checked && !$('editorBold').disabled;
+    const align = $('editorAlign').value;
+    if (text) {
+      text.set({
+        fontFamily: FONT_STACKS[fontKey] || FONT_STACKS.sans,
+        fontSize: sizeDots * SCALE,
+        fontWeight: bold ? 'bold' : 'normal',
+        textAlign: align,
+        scaleX: 1,
+        scaleY: 1,
+        data: Object.assign({}, text.data, { text: true, fontKey }),
+      });
+      text.setCoords();
+      editorCanvas.renderAll();
+      scheduleExport();
+    }
+    updateEditorSizeOutput();
+  }
+
+  function addEditorText() {
+    const fontKey = $('editorFont').value;
+    const sizeDots = snapEditorSize(parseInt($('editorSize').value, 10) || 32);
+    const bold = $('editorBold').checked && !$('editorBold').disabled;
+    const text = new fabric.Textbox('Nelko P21', {
+      left: W / 2,
+      top: H / 2,
+      originX: 'center',
+      originY: 'center',
+      width: Math.min(W - 40, 590),
+      fontFamily: FONT_STACKS[fontKey] || FONT_STACKS.sans,
+      fontSize: sizeDots * SCALE,
+      fontWeight: bold ? 'bold' : 'normal',
+      fill: '#000000',
+      textAlign: $('editorAlign').value,
+      editable: true,
+      splitByGrapheme: false,
+      objectCaching: false,
+      data: { text: true, fontKey },
+    });
+    editorCanvas.add(text);
+    editorCanvas.setActiveObject(text);
+    editorCanvas.renderAll();
+    syncEditorSelection();
+    scheduleExport();
+  }
+
+  function applyIconScale(img, printScale) {
+    const s = printScale * SCALE;
+    img.set({ scaleX: s, scaleY: s, data: Object.assign({}, img.data, { printScale }) });
+    const w = img.width * s;
+    const h = img.height * s;
+    img.set({
+      left: clamp(img.left, w / 2, W - w / 2),
+      top: clamp(img.top, h / 2, H - h / 2),
+    });
+    img.setCoords();
+  }
+
+  function addEditorIcon(entry, point) {
+    fabric.Image.fromURL('clipart/' + entry.f, (img) => {
+      img.set({
+        left: point.x,
+        top: point.y,
+        originX: 'center',
+        originY: 'center',
+        objectCaching: false,
+        noScaleCache: true,
+        lockScalingX: true,
+        lockScalingY: true,
+        lockRotation: true,
+        hasControls: false,
+        data: { icon: true, file: entry.f, name: entry.n, printScale: iconPrintScale },
+      });
+      applyIconScale(img, iconPrintScale);
+      editorCanvas.add(img);
+      editorCanvas.setActiveObject(img);
+      editorCanvas.renderAll();
+      syncEditorSelection();
+      scheduleExport();
+      renderEditorStickers();
+    }, { crossOrigin: 'anonymous' });
+  }
+
+  function editorIcons() {
+    return editorCanvas.getObjects().filter((obj) => obj.data && obj.data.icon);
+  }
+
+  function renderEditorStickers() {
+    const list = $('editorStickerList');
+    list.innerHTML = '';
+    const icons = editorIcons();
+    if (!icons.length) {
+      list.hidden = true;
+      return;
+    }
+    list.hidden = false;
+    const head = document.createElement('div');
+    head.className = 'sticker-item';
+    const count = document.createElement('span');
+    count.className = 'sticker-name';
+    count.textContent = icons.length === 1
+      ? t('clipart.one')
+      : `${icons.length} ${t('clipart.icons')}`;
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'sticker-clear';
+    clear.textContent = t('clipart.clear');
+    clear.addEventListener('click', () => {
+      for (const icon of icons) editorCanvas.remove(icon);
+      editorCanvas.discardActiveObject();
+      editorCanvas.renderAll();
+      renderEditorStickers();
+      scheduleExport();
+      syncEditorSelection();
+    });
+    head.append(count, clear);
+    list.append(head);
+
+    icons.forEach((icon, index) => {
+      const row = document.createElement('div');
+      row.className = 'sticker-item';
+      const img = document.createElement('img');
+      img.src = 'clipart/' + icon.data.file;
+      img.alt = icon.data.name;
+      const name = document.createElement('span');
+      name.className = 'sticker-name';
+      name.textContent = icon.data.name;
+      const smaller = document.createElement('button');
+      smaller.type = 'button';
+      smaller.textContent = '−';
+      smaller.title = t('clipart.smaller');
+      smaller.addEventListener('click', () => {
+        applyIconScale(icon, clamp(icon.data.printScale - 1, 1, 4));
+        editorCanvas.renderAll();
+        syncEditorSelection();
+        renderEditorStickers();
+        scheduleExport();
+      });
+      const scale = document.createElement('span');
+      scale.className = 'sticker-scale';
+      scale.textContent = `${icon.data.printScale}×`;
+      const larger = document.createElement('button');
+      larger.type = 'button';
+      larger.textContent = '+';
+      larger.title = t('clipart.larger');
+      larger.addEventListener('click', () => {
+        applyIconScale(icon, clamp(icon.data.printScale + 1, 1, 4));
+        editorCanvas.renderAll();
+        syncEditorSelection();
+        renderEditorStickers();
+        scheduleExport();
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.title = t('clipart.remove');
+      remove.addEventListener('click', () => {
+        editorCanvas.remove(icon);
+        editorCanvas.discardActiveObject();
+        editorCanvas.renderAll();
+        renderEditorStickers();
+        scheduleExport();
+        syncEditorSelection();
+      });
+      row.append(img, name, smaller, scale, larger, remove);
+      list.append(row);
+    });
+  }
+
+  function setEditorFrame(type) {
+    if (frameObject) {
+      editorCanvas.remove(frameObject);
+      frameObject = null;
+    }
+    if (type === 'none') {
+      scheduleExport();
+      return;
+    }
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = '#000';
+    const i = 4;
+    const t = 2;
+    const box = (inset, width) => {
+      ctx.fillRect(inset, inset, W - inset * 2, width);
+      ctx.fillRect(inset, H - inset - width, W - inset * 2, width);
+      ctx.fillRect(inset, inset, width, H - inset * 2);
+      ctx.fillRect(W - inset - width, inset, width, H - inset * 2);
+    };
+    if (type === 'thin') box(i, t);
+    else if (type === 'double') { box(i, t); box(i + 6, t); }
+    else if (type === 'rounded') {
+      const inset = 6, r = 14;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(inset + r, inset);
+      ctx.lineTo(W - inset - r, inset);
+      ctx.quadraticCurveTo(W - inset, inset, W - inset, inset + r);
+      ctx.lineTo(W - inset, H - inset - r);
+      ctx.quadraticCurveTo(W - inset, H - inset, W - inset - r, H - inset);
+      ctx.lineTo(inset + r, H - inset);
+      ctx.quadraticCurveTo(inset, H - inset, inset, H - inset - r);
+      ctx.lineTo(inset, inset + r);
+      ctx.quadraticCurveTo(inset, inset, inset + r, inset);
+      ctx.stroke();
+    } else if (type === 'corners') {
+      const len = 22;
+      const w = 2;
+      ctx.fillRect(i, i, len, w); ctx.fillRect(i, i, w, len);
+      ctx.fillRect(W - i - len, i, len, w); ctx.fillRect(W - i - w, i, w, len);
+      ctx.fillRect(i, H - i - w, len, w); ctx.fillRect(i, H - i - len, w, len);
+      ctx.fillRect(W - i - len, H - i - w, len, w); ctx.fillRect(W - i - w, H - i - len, w, len);
+    } else if (type === 'dashed') {
+      const dash = 6, gap = 6;
+      for (let x = i; x < W - i; x += dash + gap) {
+        const w = Math.min(dash, W - i - x);
+        ctx.fillRect(x, i, w, t);
+        ctx.fillRect(x, H - i - t, w, t);
+      }
+      for (let y = i; y < H - i; y += dash + gap) {
+        const h = Math.min(dash, H - i - y);
+        ctx.fillRect(i, y, t, h);
+        ctx.fillRect(W - i - t, y, t, h);
+      }
+    }
+    fabric.Image.fromURL(c.toDataURL(), (img) => {
+      img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
+      frameObject = img;
+      editorCanvas.add(img);
+      editorCanvas.moveTo(img, 0);
+      editorCanvas.renderAll();
+      scheduleExport();
+    });
+  }
+
+  function rotateCanvas(source, degrees) {
+    const angle = ((degrees % 360) + 360) % 360;
+    if (!angle) return source;
+    const swap = angle === 90 || angle === 270;
+    const out = document.createElement('canvas');
+    out.width = swap ? source.height : source.width;
+    out.height = swap ? source.width : source.height;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.translate(out.width / 2, out.height / 2);
+    ctx.rotate(-angle * Math.PI / 180);
+    ctx.drawImage(source, -source.width / 2, -source.height / 2);
+    return out;
+  }
+
+  function threshold(canvas) {
+    const { width, height } = canvas;
+    const data = canvas.getContext('2d', { willReadFrequently: true })
+      .getImageData(0, 0, width, height).data;
+    const bytesPerRow = width / 8;
+    const bytes = new Uint8Array(bytesPerRow * height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const o = (y * width + x) * 4;
+        const l = 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2];
+        if (l >= 128) bytes[y * bytesPerRow + (x >> 3)] |= 0x80 >> (x & 7);
+      }
+    }
+    return bytes;
+  }
+
+  function exportEditor() {
+    const { height } = targetSize();
+    try {
+      const landscape = editorCanvas.toCanvasElement(1 / SCALE);
+      const print = rotateCanvas(landscape, 90);
+      const bytes = threshold(print);
+      printBytes = bytes;
+      printW = 96;
+      printH = height;
+      drawPrintPreview(printBytes, printW, printH);
+      updateButtons();
+      $('editorSave').disabled = false;
+      document.body.dataset.editor = `ok ${96}x${height} ${bytes.length}`;
+    } catch (error) {
+      document.body.dataset.editor = 'error';
+      log(error.message, 'err');
+    }
+  }
+
+  function scheduleExport() {
+    clearTimeout(exportTimer);
+    exportTimer = setTimeout(exportEditor, 120);
+  }
+
+  function updateEditorDimensions() {
+    const { width, height, wMm, hMm } = targetSize();
+    $('editorDimensions').textContent = `${wMm} mm (${width} px) × ${hMm} mm (${height} px)`;
+  }
+
+  function resizeEditorToLabel() {
+    const { width, height } = targetSize();
+    const newW = height * SCALE;
+    const newH = width * SCALE;
+    if (newW === W && newH === H) {
+      updateEditorDimensions();
+      return;
+    }
+    const dx = (newW - W) / 2;
+    W = newW;
+    H = newH;
+    editorCanvas.setDimensions({ width: W, height: H });
+    for (const obj of editorCanvas.getObjects()) {
+      if (obj.data && obj.data.frame) continue;
+      obj.set({ left: obj.left + dx });
+      const w = obj.width * obj.scaleX;
+      const h = obj.height * obj.scaleY;
+      obj.set({
+        left: clamp(obj.left, w / 2, W - w / 2),
+        top: clamp(obj.top, h / 2, H - h / 2),
+      });
+      if (obj.data && obj.data.text) obj.set({ width: Math.min(W - 40, 590) });
+      obj.setCoords();
+    }
+    if (frameObject) {
+      const type = $('editorFrameType').value;
+      editorCanvas.remove(frameObject);
+      frameObject = null;
+      setEditorFrame(type);
+    }
+    editorCanvas.renderAll();
+    updateEditorDimensions();
+    scheduleExport();
+  }
+
+  function makeCategoryOptions() {
+    const clipart = Array.isArray(window.CLIPART) ? window.CLIPART : [];
+    const select = $('editorCategory');
+    const current = select.value;
+    const counts = {};
+    for (const entry of clipart) counts[entry.c] = (counts[entry.c] || 0) + 1;
+    const categories = [...new Set(clipart.map((entry) => entry.c))]
+      .filter((key) => counts[key])
+      .sort((a, b) => catLabel(a).localeCompare(catLabel(b), language));
+    select.innerHTML = '';
+    for (const key of categories) {
+      const option = document.createElement('option');
+      option.value = key;
+      option.textContent = `${catLabel(key)} (${counts[key]})`;
+      select.append(option);
+    }
+    select.value = current && counts[current] ? current : (counts.software ? 'software' : categories[0]);
+    $('editorClipartBadge').textContent = String(clipart.length);
+  }
+
+  function updateEditorClipartHint() {
+    const grid = $('editorClipartGrid');
+    if (!grid.childElementCount) {
+      $('editorClipartHint').textContent = t('clipart.empty');
+    } else {
+      $('editorClipartHint').textContent = t('clipart.dragHint');
+    }
+  }
+
+  function renderEditorCategories() {
+    const clipart = Array.isArray(window.CLIPART) ? window.CLIPART : [];
+    if (!clipart.length) {
+      $('editorClipartPanel').hidden = true;
+      return;
+    }
+    makeCategoryOptions();
+    renderEditorClipartGrid();
+    renderEditorStickers();
+  }
+
+  function renderEditorClipartGrid() {
+    const clipart = Array.isArray(window.CLIPART) ? window.CLIPART : [];
+    const category = $('editorCategory').value;
+    const grid = $('editorClipartGrid');
+    grid.innerHTML = '';
+    const items = clipart.filter((entry) => entry.c === category);
+    const frag = document.createDocumentFragment();
+    for (const entry of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'clipart-item';
+      btn.title = entry.n;
+      btn.dataset.file = entry.f;
+      const img = document.createElement('img');
+      img.src = 'clipart/' + entry.f;
+      img.alt = entry.n;
+      img.loading = 'lazy';
+      img.draggable = false;
+      btn.append(img);
+      btn.addEventListener('pointerdown', (event) => startEditorPaletteDrag(event, entry, btn));
+      btn.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          addEditorIcon(entry, { x: W / 2, y: H / 2 });
+        }
+      });
+      frag.append(btn);
+    }
+    grid.append(frag);
+    updateEditorClipartHint();
+  }
+
+  function startEditorPaletteDrag(event, entry, button) {
+    if (event.button !== undefined && event.button !== 0) return;
+    if (paletteDrag) return;
+    event.preventDefault();
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost';
+    const img = new Image();
+    img.src = 'clipart/' + entry.f;
+    img.alt = '';
+    ghost.append(img);
+    document.body.append(ghost);
+    paletteDrag = {
+      entry, button, pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY,
+      moved: false, ghost,
+    };
+    moveEditorGhost(event.clientX, event.clientY);
+    try { button.setPointerCapture(event.pointerId); } catch (error) { /* synthetic events */ }
+  }
+
+  function moveEditorGhost(x, y) {
+    if (!paletteDrag) return;
+    paletteDrag.ghost.style.left = `${x}px`;
+    paletteDrag.ghost.style.top = `${y}px`;
+  }
+
+  function onEditorPaletteMove(event) {
+    if (!paletteDrag || event.pointerId !== paletteDrag.pointerId) return;
+    event.preventDefault();
+    const dx = event.clientX - paletteDrag.startX;
+    const dy = event.clientY - paletteDrag.startY;
+    if (Math.hypot(dx, dy) > 6) paletteDrag.moved = true;
+    moveEditorGhost(event.clientX, event.clientY);
+  }
+
+  function onEditorPaletteUp(event) {
+    if (!paletteDrag || event.pointerId !== paletteDrag.pointerId) return;
+    event.preventDefault();
+    const state = paletteDrag;
+    paletteDrag = null;
+    state.ghost.remove();
+    try { state.button.releasePointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+    const upper = editorCanvas.upperCanvasEl;
+    const rect = upper.getBoundingClientRect();
+    const inside = event.clientX >= rect.left && event.clientX <= rect.right
+      && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    if (state.moved && inside) {
+      addEditorIcon(state.entry, {
+        x: (event.clientX - rect.left) * (W / rect.width),
+        y: (event.clientY - rect.top) * (H / rect.height),
+      });
+    } else if (!state.moved) {
+      addEditorIcon(state.entry, { x: W / 2, y: H / 2 });
+    }
+  }
+
+  function onEditorPaletteCancel() {
+    if (!paletteDrag) return;
+    paletteDrag.ghost.remove();
+    try { paletteDrag.button.releasePointerCapture(paletteDrag.pointerId); } catch (error) { /* ignore */ }
+    paletteDrag = null;
+  }
+
+  $('editorFont').addEventListener('change', () => {
+    updateEditorBoldAvailability();
+    updateEditorSizeControl();
+    applyTextStyle();
+  });
+  $('editorSize').addEventListener('input', () => {
+    $('editorSize').value = String(snapEditorSize(parseInt($('editorSize').value, 10) || 32));
+    updateEditorSizeOutput();
+    applyTextStyle();
+  });
+  $('editorBold').addEventListener('change', applyTextStyle);
+  $('editorAlign').addEventListener('change', applyTextStyle);
+  $('editorAddText').addEventListener('click', addEditorText);
+  $('editorDelete').addEventListener('click', () => {
+    const obj = editorCanvas.getActiveObject();
+    if (!obj || (obj.data && obj.data.frame)) return;
+    editorCanvas.remove(obj);
+    editorCanvas.discardActiveObject();
+    editorCanvas.renderAll();
+    scheduleExport();
+    renderEditorStickers();
+    syncEditorSelection();
+  });
+  $('editorImageFile').addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    fabric.Image.fromURL(url, (img) => {
+      const fit = Math.min((W - 40) / img.width, (H - 40) / img.height, 1);
+      img.set({
+        left: W / 2, top: H / 2, originX: 'center', originY: 'center',
+        scaleX: fit, scaleY: fit, data: { image: true },
+      });
+      editorCanvas.add(img);
+      editorCanvas.setActiveObject(img);
+      editorCanvas.renderAll();
+      scheduleExport();
+      URL.revokeObjectURL(url);
+    });
+  });
+  $('editorSave').addEventListener('click', () => savePng());
+  $('editorFrameType').addEventListener('change', (event) => setEditorFrame(event.target.value));
+  $('editorCategory').addEventListener('change', renderEditorClipartGrid);
+  $('editorIconScale').addEventListener('change', (event) => {
+    iconPrintScale = clamp(parseInt(event.target.value, 10) || 2, 1, 4);
+    const icon = editorCanvas.getActiveObject();
+    if (icon && icon.data && icon.data.icon) {
+      applyIconScale(icon, iconPrintScale);
+      editorCanvas.renderAll();
+      renderEditorStickers();
+      scheduleExport();
+    }
+  });
+
+  editorCanvas.on('selection:created', syncEditorSelection);
+  editorCanvas.on('selection:updated', syncEditorSelection);
+  editorCanvas.on('selection:cleared', syncEditorSelection);
+  editorCanvas.on('object:modified', scheduleExport);
+  editorCanvas.on('text:changed', scheduleExport);
+  window.addEventListener('pointermove', onEditorPaletteMove, { passive: false });
+  window.addEventListener('pointerup', onEditorPaletteUp);
+  window.addEventListener('pointercancel', onEditorPaletteCancel);
+
+  const originalApplyLabel = window.applyLabel;
+  if (typeof originalApplyLabel === 'function') {
+    window.applyLabel = function wrappedApplyLabel(label) {
+      originalApplyLabel(label);
+      resizeEditorToLabel();
+    };
+  }
+  window.renderPreview = exportEditor;
+
+  for (const id of ['wMm', 'hMm']) {
+    $(id).addEventListener('input', resizeEditorToLabel);
+  }
+
+  $('languageSelect').addEventListener('change', () => {
+    makeCategoryOptions();
+    updateEditorClipartHint();
+    renderEditorStickers();
+    updateEditorSizeOutput();
+    updateEditorTextHint();
+  });
+
+  updateEditorBoldAvailability();
+  updateEditorSizeControl();
+  updateEditorDimensions();
+  setEditorFrame('none');
+  addEditorText();
+  applyLanguage(language);
+  makeCategoryOptions();
+  renderEditorClipartGrid();
+  renderEditorStickers();
+  updateEditorTextHint();
+  document.fonts.ready.then(() => {
+    editorCanvas.renderAll();
+    exportEditor();
+  });
+  setTimeout(exportEditor, 400);
+})();
+</script>
+
 </body>
 </html>
