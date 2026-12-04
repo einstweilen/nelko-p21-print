@@ -294,8 +294,9 @@
   @keyframes led-flash { 50% { opacity: .2; } }
   .section-collapse > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; user-select: none; }
   .section-collapse > summary::-webkit-details-marker { display: none; }
-  .section-collapse > summary::after { content: '▸'; margin-left: auto; color: var(--muted); font-size: 13px; }
-  .section-collapse[open] > summary::after { content: '▾'; }
+  .section-collapse > summary::before { content: '▸'; flex: none; width: 20px; color: var(--muted); font-size: 20px; line-height: 1; text-align: center; }
+  .section-collapse[open] > summary::before { content: '▾'; }
+  .section-collapse > summary:hover::before { color: var(--accent); }
   .section-collapse > summary h2 { margin: 0; }
   .section-collapse > summary:hover h2 { color: var(--accent); }
   .section-collapse .details-body { margin-top: 12px; }
@@ -307,11 +308,12 @@
   .composition-row .hint.inline { margin: 0 0 8px; }
   .clipart-panel { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 0 14px; }
   .clipart-panel > summary { cursor: pointer; padding: 12px 0; font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
-  .clipart-panel > summary::marker { color: var(--muted); }
+  .clipart-panel > summary { list-style: none; }
+  .clipart-panel > summary::-webkit-details-marker { display: none; }
   .clipart-summary { list-style: none; cursor: pointer; }
   .clipart-summary::-webkit-details-marker { display: none; }
   .clipart-summary:hover { color: var(--accent); }
-  .clipart-chevron { display: inline-block; font-size: 12px; color: var(--muted); transition: transform .15s; }
+  .clipart-chevron { display: inline-block; flex: none; width: 20px; font-size: 20px; line-height: 1; text-align: center; color: var(--muted); transition: transform .15s; }
   details[open] .clipart-chevron { transform: rotate(90deg); }
   .clipart-cta { margin: 8px 0 0 22px; font-size: 12px; color: var(--muted); }
   #editorClipartPanel[open] + .clipart-cta { display: none; }
@@ -379,8 +381,9 @@
     cursor: pointer; list-style: none; user-select: none;
   }
   .status-panel summary::-webkit-details-marker { display: none; }
-  .status-panel summary::before { content: '▸'; color: var(--muted); font-size: 12px; }
+  .status-panel summary::before { content: '▸'; flex: none; width: 20px; color: var(--muted); font-size: 20px; line-height: 1; text-align: center; }
   .status-panel[open] summary::before { content: '▾'; }
+  .status-panel summary:hover::before { color: var(--accent); }
   .status-panel summary:hover { background: var(--surface-2); }
   .status-panel[open] summary { border-bottom: 1px solid var(--line); }
   .summary-title { font-size: 12.5px; font-weight: 700; letter-spacing: .075em; text-transform: uppercase; color: var(--muted); }
@@ -664,7 +667,8 @@
       <p class="hint" data-i18n="content.sizeHint">Kurzer Text – das Etikett ist nur 14 × 40 mm. Zeilenumbrüche werden übernommen, lange Zeilen automatisch umbrochen.</p>
     </div>
     <details id="clipartPanel" class="clipart-panel">
-      <summary>
+      <summary class="clipart-summary">
+        <span class="clipart-chevron" aria-hidden="true">▸</span>
         <span data-i18n="clipart.title">Clipart</span>
         <span id="clipartBadge" class="clipart-badge"></span>
       </summary>
