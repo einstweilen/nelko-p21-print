@@ -224,6 +224,8 @@
   .state.bad { color: var(--bad); }
   .hint { color: var(--muted); font-size: 13.5px; margin: 12px 0 0; }
   .label-format-calibration { margin: 0; font-size: 13px; line-height: 1.5; }
+  .label-calibration-instruction { margin: -4px 0 14px; padding: 0 2px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .label-calibration-instruction strong { color: var(--text); }
   a, a:visited { color: var(--accent); }
   a:hover { color: var(--accent-dark); }
   .hint code {
@@ -558,6 +560,7 @@
       </label>
       <p class="label-format-calibration"><a href="#kalibrierung" data-i18n="label.calibrationHint">Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a></p>
     </div>
+    <p id="labelCalibrationInstruction" class="label-calibration-instruction" data-i18n-html="label.calibrationInstruction" hidden><strong>Etikettenkalibrierung</strong> Doppelklicken Sie schnell auf den Einschaltknopf, um die Anfangsposition des Etiketts zu kalibrieren.</p>
     <div class="grid">
       <label><span data-i18n="label.width">Breite (mm)</span> <input id="wMm" type="number" value="14" min="1" max="50" step="1" disabled></label>
       <label><span data-i18n="label.length">Länge (mm)</span> <input id="hMm" type="number" value="40" min="1" max="200" step="1" disabled></label>
@@ -988,6 +991,7 @@ const I18N = {
     'label.editable': 'Die Felder sind bearbeitbar, sobald der Drucker verbunden ist.',
     'label.formatHint': 'Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.',
     'label.calibrationHint': 'Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.',
+    'label.calibrationInstruction': '<strong>Etikettenkalibrierung</strong> Doppelklicken Sie schnell auf den Einschaltknopf, um die Anfangsposition des Etiketts zu kalibrieren.',
     'label.standardFormats': 'Standardformate',
     'label.chooseFormat': 'Bitte wählen …',
     'label.chunkHint': '<strong>Chunk 180 Byte</strong> ist der auf macOS getestete Wert für den BLE-Transport; bei Abbrüchen auf 20 stellen.<br>Die Druckbreite wird auf den 96-Dot-Kopf (12 mm) begrenzt.',
@@ -1263,6 +1267,7 @@ const I18N = {
     'label.editable': 'The fields become editable once the printer is connected.',
     'label.formatHint': 'The label format in use was not recognised by the printer. Please enter width, length and gap manually.',
     'label.calibrationHint': 'If third-party labels are not printed centred, perform a manual calibration.',
+    'label.calibrationInstruction': '<strong>Label calibration</strong> Quickly double-press the power button to calibrate the label starting position.',
     'label.standardFormats': 'Standard formats',
     'label.chooseFormat': 'Choose …',
     'label.chunkHint': '<strong>Chunk 180 bytes</strong> is the value tested on macOS for the BLE transport; reduce it to 20 if transfers fail.<br>The print width is limited to the 96-dot head (12 mm).',
@@ -1758,7 +1763,9 @@ function updateLabelFormatHint() {
   const connected = Boolean(device?.gatt?.connected && writeChar);
   const label = printer.label;
   const hasFormat = Boolean(label && label.width && label.length && label.paperCode);
-  $('labelFormatHint').hidden = !(connected && label && !hasFormat);
+  const showFormatHint = connected && label && !hasFormat;
+  $('labelFormatHint').hidden = !showFormatHint;
+  $('labelCalibrationInstruction').hidden = !showFormatHint;
 }
 
 function updateStatusUI(partial = {}) {
