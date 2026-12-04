@@ -488,8 +488,8 @@
         </aside>
         <aside class="led-guide">
           <div class="led-heading">
-            <h3 data-i18n="guide.ledTitle">Status LED</h3>
             <span id="ledIndicator" class="led-indicator" data-state="off" aria-hidden="true"></span>
+            <h3 data-i18n="guide.ledTitle">Status LED</h3>
           </div>
           <select id="ledStatus">
             <option value="" selected data-i18n="guide.chooseLed">Farbe wählen …</option>
@@ -4408,7 +4408,6 @@ if (new URLSearchParams(location.search).has('selftest')) {
       240: 'calibration-14x30.png',
       320: 'calibration-14x40.png',
       400: 'calibration-14x50.png',
-      799: 'calibration-14x100.png',
     };
     const img = new Image();
     img.src = assets[height] || 'calibration-14x50.png';
