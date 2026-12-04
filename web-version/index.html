@@ -540,7 +540,7 @@
   <section>
     <h2 data-i18n="label.title">2 · Etikett</h2>
     <div id="labelFormatHint" class="label-format-hint" hidden>
-      <p data-i18n="label.formatHint">Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.</p>
+      <p data-i18n-html="label.formatHint">Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.<br><a href="#kalibrierung">Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a></p>
       <label class="format-picker">
         <span data-i18n="label.standardFormats">Standardformate</span>
         <select id="standardFormat">
@@ -831,7 +831,7 @@
   </section>
 
   <section>
-    <details class="section-collapse" id="calibrationPanel">
+    <details class="section-collapse" id="kalibrierung">
       <summary><h2 data-i18n="cal.title">5 · Kalibrierung (optional)</h2></summary>
       <div class="details-body">
         <p class="hint" data-i18n="cal.hint">Kalibrierstreifen ohne Gap drucken, erste sichtbare Zahl ablesen und als Y eintragen. Y = weiße Gap-Zeilen oben; X = seitlicher Versatz.</p>
@@ -976,7 +976,7 @@ const I18N = {
     'label.copies': 'Kopien',
     'label.chunk': 'Chunk (Byte)',
     'label.editable': 'Die Felder sind bearbeitbar, sobald der Drucker verbunden ist.',
-    'label.formatHint': 'Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.',
+    'label.formatHint': 'Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.<br><a href="#kalibrierung">Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a>',
     'label.standardFormats': 'Standardformate',
     'label.chooseFormat': 'Bitte wählen …',
     'label.chunkHint': '<strong>Chunk 180 Byte</strong> ist der auf macOS getestete Wert für den BLE-Transport; bei Abbrüchen auf 20 stellen.<br>Die Druckbreite wird auf den 96-Dot-Kopf (12 mm) begrenzt.',
@@ -1250,7 +1250,7 @@ const I18N = {
     'label.copies': 'Copies',
     'label.chunk': 'Chunk (bytes)',
     'label.editable': 'The fields become editable once the printer is connected.',
-    'label.formatHint': 'The label format in use was not recognised by the printer. Please enter width, length and gap manually.',
+    'label.formatHint': 'The label format in use was not recognised by the printer. Please enter width, length and gap manually.<br><a href="#kalibrierung">If third-party labels are not printed centred, perform a manual calibration.</a>',
     'label.standardFormats': 'Standard formats',
     'label.chooseFormat': 'Choose …',
     'label.chunkHint': '<strong>Chunk 180 bytes</strong> is the value tested on macOS for the BLE transport; reduce it to 20 if transfers fail.<br>The print width is limited to the 96-dot head (12 mm).',
@@ -4735,6 +4735,12 @@ if (new URLSearchParams(location.search).has('selftest')) {
   });
   $('editorSave').addEventListener('click', () => savePng());
   $('editorFrameType').addEventListener('change', (event) => setEditorFrame(event.target.value));
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest && event.target.closest('a[href="#kalibrierung"]');
+    if (!link) return;
+    const panel = $('kalibrierung');
+    if (panel) panel.open = true;
+  });
   $('editorTheme').addEventListener('change', (event) => setEditorTheme(event.target.value));
   $('wMm').addEventListener('input', updateCalibrationHint);
   $('hMm').addEventListener('input', updateCalibrationHint);
