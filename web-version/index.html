@@ -280,6 +280,22 @@
   .guide-step:last-of-type { margin-bottom: 0; }
   .led-guide select { margin: 4px 0 8px; }
   .led-guide .hint { margin: 0; font-size: 12.5px; }
+  .led-heading { display: flex; align-items: center; gap: 8px; }
+  .led-heading h3 { margin: 0; }
+  .led-indicator { width: 13px; height: 13px; border-radius: 50%; border: 1px solid #7c8798; background: #9ca3af; box-shadow: 0 0 0 2px rgba(156, 163, 175, .2); flex: none; }
+  .led-indicator[data-state="blue"] { background: #2563eb; border-color: #1d4ed8; box-shadow: 0 0 8px rgba(37, 99, 235, .8); }
+  .led-indicator[data-state="redSteady"], .led-indicator[data-state="redFlash"] { background: #dc2626; border-color: #b91c1c; box-shadow: 0 0 8px rgba(220, 38, 38, .8); }
+  .led-indicator[data-state="redFlash"] { animation: led-flash 1s steps(2, end) infinite; }
+  .led-indicator[data-state="green"] { background: #16a34a; border-color: #15803d; box-shadow: 0 0 8px rgba(22, 163, 74, .8); }
+  .led-indicator[data-state="off"] { background: #9ca3af; border-color: #7c8798; box-shadow: none; }
+  @keyframes led-flash { 50% { opacity: .2; } }
+  .section-collapse > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; user-select: none; }
+  .section-collapse > summary::-webkit-details-marker { display: none; }
+  .section-collapse > summary::after { content: '▸'; margin-left: auto; color: var(--muted); font-size: 13px; }
+  .section-collapse[open] > summary::after { content: '▾'; }
+  .section-collapse > summary h2 { margin: 0; }
+  .section-collapse > summary:hover h2 { color: var(--accent); }
+  .section-collapse .details-body { margin-top: 12px; }
   @media (max-width: 820px) { .connect-layout { grid-template-columns: 1fr; } }
   @media (max-width: 600px) { .guide-row { grid-template-columns: 1fr; } }
   .composition-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
@@ -471,7 +487,10 @@
           </div>
         </aside>
         <aside class="led-guide">
-          <h3 data-i18n="guide.ledTitle">Status LED</h3>
+          <div class="led-heading">
+            <h3 data-i18n="guide.ledTitle">Status LED</h3>
+            <span id="ledIndicator" class="led-indicator" data-state="off" aria-hidden="true"></span>
+          </div>
           <select id="ledStatus">
             <option value="" selected data-i18n="guide.chooseLed">Farbe wählen …</option>
             <option value="blue" data-i18n="led.blue">Blau</option>
@@ -807,24 +826,30 @@
   </section>
 
   <section>
-    <h2 data-i18n="cal.title">5 · Kalibrierung</h2>
-    <p class="hint" data-i18n="cal.hint">Nur ändern, wenn der Rahmen nicht mittig sitzt. Offset in Druckpunkten; positiv = nach unten/rechts.</p>
-    <div class="calibration-row">
-      <label><span data-i18n="cal.x">Offset X (Dot)</span>
-        <input id="calX" type="number" min="-48" max="48" step="1" value="0">
-      </label>
-      <label><span data-i18n="cal.y">Offset Y (Dot)</span>
-        <input id="calY" type="number" min="0" max="48" step="1" value="16">
-      </label>
-      <button type="button" id="calPrint" data-i18n="cal.print">Kalibrierstreifen drucken</button>
-      <button type="button" id="calReset" data-i18n="cal.reset">Zurücksetzen</button>
-    </div>
-    <p class="hint" data-i18n="cal.testHint">Der 1:1-Druck oben zeigt den kalibrierten Versatz. Für dieses 14 × 50-mm-Label ist Y = 24 getestet.</p>
+    <details class="section-collapse" id="calibrationPanel">
+      <summary><h2 data-i18n="cal.title">5 · Kalibrierung (optional)</h2></summary>
+      <div class="details-body">
+        <p class="hint" data-i18n="cal.hint">Kalibrierstreifen ohne Gap drucken, erste sichtbare Zahl ablesen und als Y eintragen. Y = weiße Gap-Zeilen oben; X = seitlicher Versatz.</p>
+        <div class="calibration-row">
+          <label><span data-i18n="cal.x">Offset X (Dot)</span>
+            <input id="calX" type="number" min="-48" max="48" step="1" value="0">
+          </label>
+          <label><span data-i18n="cal.y">Offset Y (Dot)</span>
+            <input id="calY" type="number" min="0" max="48" step="1" value="16">
+          </label>
+          <button type="button" id="calPrint" data-i18n="cal.print">Kalibrierstreifen drucken</button>
+          <button type="button" id="calReset" data-i18n="cal.reset">Zurücksetzen</button>
+        </div>
+        <p id="calSizeHint" class="hint"></p>
+      </div>
+    </details>
   </section>
 
   <section>
-    <h2 data-i18n="log.title">Protokoll</h2>
-    <pre id="log"></pre>
+    <details class="section-collapse" id="logPanel">
+      <summary><h2 data-i18n="log.title">Protokoll</h2></summary>
+      <div class="details-body"><pre id="log"></pre></div>
+    </details>
   </section>
 
   <footer>
@@ -1046,13 +1071,13 @@ const I18N = {
     'content.viewNote': 'Ansicht gedreht – gedruckt wird im Etikettformat.',
     'content.processHint': 'Das Bild wird automatisch in Schwarz-Weiß für den Thermodruck umgewandelt, auf die Etikettgröße gebracht und bei Querformat gedreht. Graustufen werden dabei gepunktet (Dithering) – die Vorschau zeigt genau das, was gedruckt wird.',
     'print.title': '4 · Speichern und Drucken',
-    'cal.title': '5 · Kalibrierung',
-    'cal.hint': 'Kalibrierstreifen ohne Gap drucken, erste sichtbare Zahl ablesen und als Y eintragen. Y = weiße Gap-Zeilen oben; X = seitlicher Versatz. Labelgröße in Punkt 2 auf 14 × 50 mm prüfen.',
+    'cal.title': '5 · Kalibrierung (optional)',
+    'cal.hint': 'Kalibrierstreifen ohne Gap drucken, erste sichtbare Zahl ablesen und als Y eintragen. Y = weiße Gap-Zeilen oben; X = seitlicher Versatz.',
     'cal.x': 'Offset X (Dot)',
     'cal.y': 'Offset Y (Dot)',
     'cal.print': 'Kalibrierstreifen drucken',
     'cal.reset': 'Zurücksetzen',
-    'cal.testHint': 'Der Streifen wird ohne Gap gedruckt. Y = 16 bedeutet: 16 weiße Zeilen oben, danach 400 nutzbare Etikettzeilen. Bei 14 × 100 mm entsprechend 800 nutzbare Zeilen.',
+    'cal.testHint': 'Labelgröße in Punkt 2: aktuell {w} × {h} mm. Der Streifen wird ohne Gap gedruckt; Y = weiße Gap-Zeilen oben.',
     'print.print': 'Etikett drucken',
     'log.title': 'Protokoll',
     'footer': 'Läuft vollständig lokal im Browser. Es werden keine Daten an einen Server geschickt – nur an den ausgewählten Drucker.',
@@ -1310,13 +1335,13 @@ const I18N = {
     'content.viewNote': 'View rotated – printing uses the label format.',
     'content.processHint': 'The image is converted to black and white for thermal printing, fitted to the label size and rotated if it is landscape. Greys are dithered – the preview shows exactly what will be printed.',
     'print.title': '4 · Save and print',
-    'cal.title': '5 · Calibration',
-    'cal.hint': 'Print the strip without gap, read the first visible number and enter it as Y. Y = white gap rows above; X = lateral offset. Check the label size in section 2 is 14 × 50 mm.',
+    'cal.title': '5 · Calibration (optional)',
+    'cal.hint': 'Print the strip without gap, read the first visible number and enter it as Y. Y = white gap rows above; X = lateral offset.',
     'cal.x': 'Offset X (dots)',
     'cal.y': 'Offset Y (dots)',
     'cal.print': 'Print calibration strip',
     'cal.reset': 'Reset',
-    'cal.testHint': 'The strip is printed without gap. Y = 16 means 16 white rows above, followed by 400 usable label rows. For 14 × 100 mm it is 800 usable rows.',
+    'cal.testHint': 'Label size in section 2: currently {w} × {h} mm. The strip is printed without gap; Y = white gap rows above.',
     'print.print': 'Print label',
     'log.title': 'Log',
     'footer': 'Runs entirely locally in the browser. No data is sent to a server – only to the selected printer.',
@@ -2759,6 +2784,8 @@ function updateLedDescription() {
   const key = LED_KEYS[$('ledStatus').value];
   $('ledDescription').textContent = key ? t(key) : '';
   $('ledDescription').hidden = !key;
+  const state = $('ledStatus').value || 'off';
+  if ($('ledIndicator')) $('ledIndicator').dataset.state = state;
 }
 
 function updateQuickGuide() {
@@ -4343,11 +4370,23 @@ if (new URLSearchParams(location.search).has('selftest')) {
     return out;
   }
 
+  function updateCalibrationHint() {
+    const w = clamp(parseInt($('wMm').value, 10) || 14, 1, 50);
+    const h = clamp(parseInt($('hMm').value, 10) || 40, 1, 200);
+    $('calSizeHint').textContent = t('cal.testHint', { w, h });
+  }
+
   async function buildCalibrationTest() {
-    const img = new Image();
-    img.src = 'calibration-14x50.png';
-    await img.decode();
     const { height } = targetSize();
+    const assets = {
+      240: 'calibration-14x30.png',
+      320: 'calibration-14x40.png',
+      400: 'calibration-14x50.png',
+      799: 'calibration-14x100.png',
+    };
+    const img = new Image();
+    img.src = assets[height] || 'calibration-14x50.png';
+    await img.decode();
     const c = document.createElement('canvas');
     c.width = 96;
     c.height = height;
@@ -4672,6 +4711,8 @@ if (new URLSearchParams(location.search).has('selftest')) {
   $('editorSave').addEventListener('click', () => savePng());
   $('editorFrameType').addEventListener('change', (event) => setEditorFrame(event.target.value));
   $('editorTheme').addEventListener('change', (event) => setEditorTheme(event.target.value));
+  $('wMm').addEventListener('input', updateCalibrationHint);
+  $('hMm').addEventListener('input', updateCalibrationHint);
   $('calX').addEventListener('input', updateCalibration);
   $('calY').addEventListener('input', updateCalibration);
   $('calReset').addEventListener('click', resetCalibration);
@@ -4713,6 +4754,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   $('languageSelect').addEventListener('change', () => {
     makeCategoryOptions();
     updateEditorClipartHint();
+    updateCalibrationHint();
     renderEditorStickers();
     updateEditorSizeOutput();
     updateEditorTextHint();
@@ -4724,6 +4766,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   setEditorFrame('none');
   loadCalibration();
   applyLanguage(language);
+  updateCalibrationHint();
   makeCategoryOptions();
   renderEditorClipartGrid();
   renderEditorStickers();
