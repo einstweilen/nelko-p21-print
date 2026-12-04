@@ -879,6 +879,8 @@
 'use strict';
 
 const SERVICE_UUID = '0000ff00-0000-1000-8000-00805f9b34fb';
+// Advertised by the P21; used only to keep non-advertising/Classic entries out of the chooser.
+const ADVERTISED_SERVICE_UUID = '0000af30-0000-1000-8000-00805f9b34fb';
 const WRITE_UUID = '0000ff02-0000-1000-8000-00805f9b34fb';
 const NOTIFY_UUID = '0000ff01-0000-1000-8000-00805f9b34fb';
 const DPI = 203;
@@ -2866,7 +2868,7 @@ async function connect() {
   try {
     const options = {
       optionalServices: [SERVICE_UUID],
-      filters: [{ namePrefix: 'P2' }],
+      filters: [{ namePrefix: 'P2', services: [ADVERTISED_SERVICE_UUID] }],
     };
     log(t('log.openingChooser'));
     device = await navigator.bluetooth.requestDevice(options);
