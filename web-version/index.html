@@ -223,7 +223,7 @@
   .state.ok { color: var(--ok); }
   .state.bad { color: var(--bad); }
   .hint { color: var(--muted); font-size: 13.5px; margin: 12px 0 0; }
-  .label-format-calibration { margin: -4px 0 14px; }
+  .label-format-calibration { margin: 0; font-size: 13px; line-height: 1.5; }
   a, a:visited { color: var(--accent); }
   a:hover { color: var(--accent-dark); }
   .hint code {
@@ -553,8 +553,8 @@
           <option value="14x50">14 × 50 mm</option>
         </select>
       </label>
+      <p class="label-format-calibration"><a href="#kalibrierung" data-i18n="label.calibrationHint">Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a></p>
     </div>
-    <p id="labelCalibrationHint" class="hint label-format-calibration" hidden><a href="#kalibrierung" data-i18n="label.calibrationHint">Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a></p>
     <div class="grid">
       <label><span data-i18n="label.width">Breite (mm)</span> <input id="wMm" type="number" value="14" min="1" max="50" step="1" disabled></label>
       <label><span data-i18n="label.length">Länge (mm)</span> <input id="hMm" type="number" value="40" min="1" max="200" step="1" disabled></label>
@@ -1752,9 +1752,7 @@ function updateLabelFormatHint() {
   const connected = Boolean(device?.gatt?.connected && writeChar);
   const label = printer.label;
   const hasFormat = Boolean(label && label.width && label.length && label.paperCode);
-  const showFormatHint = connected && label && !hasFormat;
-  $('labelFormatHint').hidden = !showFormatHint;
-  $('labelCalibrationHint').hidden = !showFormatHint;
+  $('labelFormatHint').hidden = !(connected && label && !hasFormat);
 }
 
 function updateStatusUI(partial = {}) {
