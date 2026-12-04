@@ -340,12 +340,13 @@
   .footer-sep { display: inline-block; margin: 0 6px; color: var(--muted); }
   @media (max-width: 600px) { .clipart-controls { grid-template-columns: 1fr 1fr; } }
   .editor-panel { margin-top: 4px; }
+  #editorHint { text-align: center; }
   .editor-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
   .editor-toolbar button, .file-btn { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; background: var(--surface); color: var(--text); cursor: pointer; }
-  .qr-panel { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+  .qr-panel { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
   .qr-panel[hidden] { display: none; }
-  .qr-panel .field { display: grid; gap: 4px; flex: 1 1 260px; font-size: 12px; font-weight: 600; color: var(--muted); }
-  .qr-panel input { width: 100%; }
+  .qr-panel .field { display: flex; align-items: center; flex: 1 1 260px; margin: 0; }
+  .qr-panel input { width: 100%; font-size: 15px; line-height: 1.3; padding: 10px 12px; }
   .qr-panel .hint { flex-basis: 100%; margin: 0; }
   .file-btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
   .file-btn input { display: none; }
@@ -729,7 +730,7 @@
       </div>
 
       <div id="qrPanel" class="qr-panel" hidden>
-        <label class="field"><span data-i18n="editor.qrContent">QR-Inhalt</span>
+        <label class="field">
           <input id="qrTextInput" type="text" maxlength="300" autocomplete="off" data-i18n-placeholder="editor.qrPlaceholder">
         </label>
         <button type="button" id="qrInsert" data-i18n="editor.qrInsert">QR einfügen</button>
@@ -775,7 +776,7 @@
         </label>
       </div>
 
-      <p id="editorHint" class="hint" data-i18n="editor.hintStatic">Klick: Element auswählen • Doppelklick: Bearbeiten • Löschen mit BS</p>
+      <p id="editorHint" class="hint" data-i18n="editor.hintStatic">Klick: Element auswählen • Doppelklick: Bearbeiten • Löschen mit Backspace</p>
       <p id="editorDimensions" class="label-dimensions" aria-live="polite">14 mm (96 px) × 40 mm (320 px)</p>
       <div class="editor-stage"><canvas id="editorCanvas" width="640" height="192"></canvas></div>
 
@@ -3275,14 +3276,13 @@ if (new URLSearchParams(location.search).has('selftest')) {
     'editor.addText': 'Text hinzufügen',
     'editor.addImage': 'Bild hinzufügen',
     'editor.addQr': 'QR hinzufügen',
-    'editor.qrContent': 'QR-Inhalt',
     'editor.qrPlaceholder': 'Text oder URL für den QR-Code',
     'editor.qrInsert': 'QR einfügen',
     'editor.qrCancel': 'Abbrechen',
     'editor.qrEmpty': 'Bitte einen Text eingeben.',
     'editor.qrError': 'QR-Code konnte nicht erzeugt werden – Text evtl. zu lang.',
     'editor.delete': 'Auswahl löschen',
-    'editor.hintStatic': 'Klick: Element auswählen • Doppelklick: Bearbeiten • Löschen mit BS',
+    'editor.hintStatic': 'Klick: Element auswählen • Doppelklick: Bearbeiten • Löschen mit Backspace',
     'editor.processHint': 'Text, Bild, Rahmen und Icons werden direkt auf dem Canvas komponiert; „Etikett speichern“ und „Drucken“ nutzen das fertige 1-Bit-Bild.',
     'editor.printInfo': '{w} × {h} Dot · {n} Byte',
   });
@@ -3290,14 +3290,13 @@ if (new URLSearchParams(location.search).has('selftest')) {
     'editor.addText': 'Add text',
     'editor.addImage': 'Add image',
     'editor.addQr': 'Add QR',
-    'editor.qrContent': 'QR content',
     'editor.qrPlaceholder': 'Text or URL for the QR code',
     'editor.qrInsert': 'Insert QR',
     'editor.qrCancel': 'Cancel',
     'editor.qrEmpty': 'Please enter some text.',
     'editor.qrError': 'Could not create the QR code – text may be too long.',
     'editor.delete': 'Delete selection',
-    'editor.hintStatic': 'Click: select element • Double-click: edit • Delete with BS',
+    'editor.hintStatic': 'Click: select element • Double-click: edit • Delete with Backspace',
     'editor.processHint': 'Text, images, frames and icons are composed directly on the canvas; “Save label” and “Print” use the finished 1-bit image.',
     'editor.printInfo': '{w} × {h} dots · {n} bytes',
   });
