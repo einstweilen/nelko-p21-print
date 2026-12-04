@@ -347,8 +347,6 @@
   .qr-panel .field { display: grid; gap: 4px; flex: 1 1 260px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .qr-panel input { width: 100%; }
   .qr-panel .hint { flex-basis: 100%; margin: 0; }
-  .qr-preview { width: 112px; height: 112px; flex: none; border: 1px solid var(--line); border-radius: 8px; background: #fff; image-rendering: pixelated; }
-  .qr-preview[hidden] { display: none; }
   .file-btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
   .file-btn input { display: none; }
   .editor-text-tools { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1.5fr) auto minmax(0,1fr); gap: 12px; align-items: end; margin-top: 12px; }
@@ -736,7 +734,6 @@
         </label>
         <button type="button" id="qrInsert" data-i18n="editor.qrInsert">QR einfügen</button>
         <button type="button" id="qrCancel" data-i18n="editor.qrCancel">Abbrechen</button>
-        <canvas id="qrPreview" class="qr-preview" width="112" height="112" hidden aria-hidden="true"></canvas>
         <span id="qrHint" class="hint" hidden></span>
       </div>
 
@@ -778,7 +775,7 @@
         </label>
       </div>
 
-      <p id="editorHint" class="hint" data-i18n="editor.hint">Text auswählen oder hinzufügen; Doppelklick auf dem Canvas zum Bearbeiten.</p>
+      <p id="editorHint" class="hint" data-i18n="editor.hintStatic">Klick: Element auswählen • Doppelklick: Bearbeiten • Löschen mit BS</p>
       <p id="editorDimensions" class="label-dimensions" aria-live="polite">14 mm (96 px) × 40 mm (320 px)</p>
       <div class="editor-stage"><canvas id="editorCanvas" width="640" height="192"></canvas></div>
 
@@ -3266,6 +3263,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   let iconPrintScale = 2;
   let paletteDrag = null;
   const iconCache = new Map();
+  let liveQrObject = null;
 
   const catLabel = (cat) => {
     const key = `clipart.cat.${cat}`;
@@ -3284,8 +3282,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
     'editor.qrEmpty': 'Bitte einen Text eingeben.',
     'editor.qrError': 'QR-Code konnte nicht erzeugt werden – Text evtl. zu lang.',
     'editor.delete': 'Auswahl löschen',
-    'editor.hint': 'Text auswählen oder hinzufügen; Doppelklick auf dem Canvas zum Bearbeiten. Element anklicken und Entf drücken zum Löschen.',
-    'editor.textSelected': 'Text ausgewählt – Doppelklick auf dem Canvas zum Bearbeiten.',
+    'editor.hintStatic': 'Klick: Element auswählen • Doppelklick: Bearbeiten • Löschen mit BS',
     'editor.processHint': 'Text, Bild, Rahmen und Icons werden direkt auf dem Canvas komponiert; „Etikett speichern“ und „Drucken“ nutzen das fertige 1-Bit-Bild.',
     'editor.printInfo': '{w} × {h} Dot · {n} Byte',
   });
@@ -3300,8 +3297,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
     'editor.qrEmpty': 'Please enter some text.',
     'editor.qrError': 'Could not create the QR code – text may be too long.',
     'editor.delete': 'Delete selection',
-    'editor.hint': 'Select or add text; double-click on the canvas to edit. Select an element and press Delete to remove it.',
-    'editor.textSelected': 'Text selected – double-click on the canvas to edit.',
+    'editor.hintStatic': 'Click: select element • Double-click: edit • Delete with BS',
     'editor.processHint': 'Text, images, frames and icons are composed directly on the canvas; “Save label” and “Print” use the finished 1-bit image.',
     'editor.printInfo': '{w} × {h} dots · {n} bytes',
   });
@@ -3376,8 +3372,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   }
 
   function updateEditorTextHint() {
-    const text = selectedText();
-    $('editorHint').textContent = text ? t('editor.textSelected') : t('editor.hint');
+    $('editorHint').textContent = t('editor.hintStatic');
     $('editorDelete').disabled = !editorCanvas.getActiveObject()
       || (editorCanvas.getActiveObject().data && editorCanvas.getActiveObject().data.frame);
   }
@@ -3514,26 +3509,42 @@ if (new URLSearchParams(location.search).has('selftest')) {
     $('qrHint').hidden = false;
   }
 
-  function renderQrPreview() {
+  function removeLiveQr() {
+    if (!liveQrObject) return;
+    editorCanvas.remove(liveQrObject);
+    liveQrObject = null;
+    editorCanvas.renderAll();
+    scheduleExport();
+  }
+
+  function updateQrLivePreview() {
     const text = $('qrTextInput').value.trim();
-    const preview = $('qrPreview');
     if (!text) {
-      preview.hidden = true;
+      removeLiveQr();
       $('qrHint').hidden = true;
       return;
     }
     try {
       const c = makeQrCanvas(text);
-      preview.width = c.width;
-      preview.height = c.height;
-      const ctx = preview.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, preview.width, preview.height);
-      ctx.drawImage(c, 0, 0);
-      preview.hidden = false;
+      if (liveQrObject) editorCanvas.remove(liveQrObject);
+      const img = new fabric.Image(c, {
+        left: W / 2,
+        top: H / 2,
+        originX: 'center',
+        originY: 'center',
+        objectCaching: false,
+        imageSmoothing: false,
+        selectable: false,
+        evented: false,
+        data: { qr: true, live: true, value: text },
+      });
+      liveQrObject = img;
+      editorCanvas.add(img);
+      editorCanvas.renderAll();
+      scheduleExport();
       $('qrHint').hidden = true;
     } catch (error) {
-      preview.hidden = true;
+      removeLiveQr();
       showQrHint(t('editor.qrError'));
     }
   }
@@ -3541,15 +3552,15 @@ if (new URLSearchParams(location.search).has('selftest')) {
   function openQrPanel() {
     $('qrPanel').hidden = false;
     $('qrHint').hidden = true;
-    renderQrPreview();
+    updateQrLivePreview();
     $('qrTextInput').focus();
     $('qrTextInput').select();
   }
 
   function closeQrPanel() {
+    removeLiveQr();
     $('qrPanel').hidden = true;
     $('qrHint').hidden = true;
-    $('qrPreview').hidden = true;
   }
 
   function deleteEditorSelection() {
@@ -3578,6 +3589,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       return;
     }
     try {
+      removeLiveQr();
       addEditorQr(text);
       $('qrTextInput').value = '';
       closeQrPanel();
@@ -4891,7 +4903,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   $('editorAddText').addEventListener('click', addEditorText);
   $('editorAddQr').addEventListener('click', openQrPanel);
   $('qrInsert').addEventListener('click', insertQrFromInput);
-  $('qrTextInput').addEventListener('input', renderQrPreview);
+  $('qrTextInput').addEventListener('input', updateQrLivePreview);
   $('qrCancel').addEventListener('click', closeQrPanel);
   $('qrTextInput').addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
