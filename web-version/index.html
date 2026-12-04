@@ -223,6 +223,9 @@
   .state.ok { color: var(--ok); }
   .state.bad { color: var(--bad); }
   .hint { color: var(--muted); font-size: 13.5px; margin: 12px 0 0; }
+  .label-format-calibration { margin: -4px 0 14px; }
+  a, a:visited { color: var(--accent); }
+  a:hover { color: var(--accent-dark); }
   .hint code {
     background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px;
     padding: 1px 6px; font-size: 12.5px;
@@ -540,7 +543,7 @@
   <section>
     <h2 data-i18n="label.title">2 · Etikett</h2>
     <div id="labelFormatHint" class="label-format-hint" hidden>
-      <p data-i18n-html="label.formatHint">Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.<br><a href="#kalibrierung">Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a></p>
+      <p data-i18n="label.formatHint">Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.</p>
       <label class="format-picker">
         <span data-i18n="label.standardFormats">Standardformate</span>
         <select id="standardFormat">
@@ -551,6 +554,7 @@
         </select>
       </label>
     </div>
+    <p id="labelCalibrationHint" class="hint label-format-calibration" hidden><a href="#kalibrierung" data-i18n="label.calibrationHint">Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a></p>
     <div class="grid">
       <label><span data-i18n="label.width">Breite (mm)</span> <input id="wMm" type="number" value="14" min="1" max="50" step="1" disabled></label>
       <label><span data-i18n="label.length">Länge (mm)</span> <input id="hMm" type="number" value="40" min="1" max="200" step="1" disabled></label>
@@ -976,7 +980,8 @@ const I18N = {
     'label.copies': 'Kopien',
     'label.chunk': 'Chunk (Byte)',
     'label.editable': 'Die Felder sind bearbeitbar, sobald der Drucker verbunden ist.',
-    'label.formatHint': 'Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.<br><a href="#kalibrierung">Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a>',
+    'label.formatHint': 'Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.',
+    'label.calibrationHint': 'Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.',
     'label.standardFormats': 'Standardformate',
     'label.chooseFormat': 'Bitte wählen …',
     'label.chunkHint': '<strong>Chunk 180 Byte</strong> ist der auf macOS getestete Wert für den BLE-Transport; bei Abbrüchen auf 20 stellen.<br>Die Druckbreite wird auf den 96-Dot-Kopf (12 mm) begrenzt.',
@@ -1250,7 +1255,8 @@ const I18N = {
     'label.copies': 'Copies',
     'label.chunk': 'Chunk (bytes)',
     'label.editable': 'The fields become editable once the printer is connected.',
-    'label.formatHint': 'The label format in use was not recognised by the printer. Please enter width, length and gap manually.<br><a href="#kalibrierung">If third-party labels are not printed centred, perform a manual calibration.</a>',
+    'label.formatHint': 'The label format in use was not recognised by the printer. Please enter width, length and gap manually.',
+    'label.calibrationHint': 'If third-party labels are not printed centred, perform a manual calibration.',
     'label.standardFormats': 'Standard formats',
     'label.chooseFormat': 'Choose …',
     'label.chunkHint': '<strong>Chunk 180 bytes</strong> is the value tested on macOS for the BLE transport; reduce it to 20 if transfers fail.<br>The print width is limited to the 96-dot head (12 mm).',
@@ -1746,7 +1752,9 @@ function updateLabelFormatHint() {
   const connected = Boolean(device?.gatt?.connected && writeChar);
   const label = printer.label;
   const hasFormat = Boolean(label && label.width && label.length && label.paperCode);
-  $('labelFormatHint').hidden = !(connected && label && !hasFormat);
+  const showFormatHint = connected && label && !hasFormat;
+  $('labelFormatHint').hidden = !showFormatHint;
+  $('labelCalibrationHint').hidden = !showFormatHint;
 }
 
 function updateStatusUI(partial = {}) {
