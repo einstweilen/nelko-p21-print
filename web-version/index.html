@@ -278,7 +278,7 @@
   .quick-guide p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
   .guide-step { margin-bottom: 10px; }
   .guide-step:last-of-type { margin-bottom: 0; }
-  .led-guide select { margin: 4px 0 8px; }
+  .led-guide select { width: 100%; min-width: 0; margin: 4px 0 8px; }
   .led-guide .hint { margin: 0; font-size: 12.5px; }
   .led-heading { display: flex; align-items: center; gap: 8px; }
   .led-heading h3 { margin: 0; }
@@ -286,7 +286,7 @@
   .led-indicator[data-state="blue"] { background: #2563eb; border-color: #1d4ed8; box-shadow: 0 0 8px rgba(37, 99, 235, .8); }
   .led-indicator[data-state="redSteady"], .led-indicator[data-state="redFlash"] { background: #dc2626; border-color: #b91c1c; box-shadow: 0 0 8px rgba(220, 38, 38, .8); }
   .led-indicator[data-state="redFlash"] { animation: led-flash 1s steps(2, end) infinite; }
-  .led-indicator[data-state="green"] { background: #16a34a; border-color: #15803d; box-shadow: 0 0 8px rgba(22, 163, 74, .8); }
+  .led-indicator[data-state="greenReady"], .led-indicator[data-state="green"] { background: #16a34a; border-color: #15803d; box-shadow: 0 0 8px rgba(22, 163, 74, .8); }
   .led-indicator[data-state="off"] { background: #9ca3af; border-color: #7c8798; box-shadow: none; }
   @keyframes led-flash { 50% { opacity: .2; } }
   .section-collapse > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; user-select: none; }
@@ -493,11 +493,16 @@
           </div>
           <select id="ledStatus">
             <option value="" selected data-i18n="guide.chooseLed">Farbe wählen …</option>
-            <option value="blue" data-i18n="led.blue">Blau</option>
-            <option value="redSteady" data-i18n="led.redSteady">Rot</option>
-            <option value="redFlash" data-i18n="led.redFlash">Rot blinkend</option>
-            <option value="green" data-i18n="led.green">Grün</option>
-            <option value="off" data-i18n="led.off">Leuchte aus</option>
+            <optgroup label="Betrieb" data-i18n-label="ledGroup.operation">
+              <option value="greenReady" data-i18n="led.greenReady">Grün</option>
+              <option value="blue" data-i18n="led.blue">Blau</option>
+              <option value="redSteady" data-i18n="led.redSteady">Rot</option>
+              <option value="redFlash" data-i18n="led.redFlash">Rot blinkend</option>
+            </optgroup>
+            <optgroup label="Laden" data-i18n-label="ledGroup.charging">
+              <option value="green" data-i18n="led.green">Grün</option>
+              <option value="off" data-i18n="led.off">LED aus</option>
+            </optgroup>
           </select>
           <p id="ledDescription" class="hint" aria-live="polite" hidden></p>
         </aside>
@@ -928,11 +933,21 @@ const I18N = {
     'guide.calibrateText': 'Einschaltknopf schnell zweimal drücken, um die Anfangsposition des Etiketts zu kalibrieren.',
     'guide.ledTitle': 'Status LED',
     'guide.chooseLed': 'Farbe wählen …',
+    'ledGroup.operation': 'Betrieb',
+    'ledGroup.charging': 'Laden',
+    'led.greenReadyOption': 'Grün – unverbunden',
+    'led.blueOption': 'Blau – Bluetooth-Verbindung erfolgreich',
+    'led.redSteadyOption': 'Rot – Abdeckung offen oder Papier leer',
+    'led.redFlashOption': 'Rot blinkend – Druckkopf überhitzt oder Akku schwach',
+    'led.greenOption': 'Grün – Lädt',
+    'led.offOption': 'LED aus – Vollständig geladen',
+    'led.greenReady': 'Grün',
+    'led.greenReadyText': 'unverbunden',
     'led.blue': 'Blau',
     'led.redSteady': 'Rot',
     'led.redFlash': 'Rot blinkend',
     'led.green': 'Grün',
-    'led.off': 'Leuchte aus',
+    'led.off': 'LED aus',
     'led.blueText': 'Bluetooth-Verbindung erfolgreich',
     'led.redSteadyText': 'Abdeckung offen oder Papier leer',
     'led.redFlashText': 'Druckkopf überhitzt oder Akku schwach',
@@ -1192,11 +1207,21 @@ const I18N = {
     'guide.calibrateText': 'Quickly double-click the power button to calibrate the starting position of the label.',
     'guide.ledTitle': 'Status LED',
     'guide.chooseLed': 'Choose colour …',
+    'ledGroup.operation': 'Operation',
+    'ledGroup.charging': 'Charging',
+    'led.greenReadyOption': 'Green – not connected',
+    'led.blueOption': 'Blue – Bluetooth connection successful',
+    'led.redSteadyOption': 'Red – cover open or out of paper',
+    'led.redFlashOption': 'Flashing red – print head overheat or low battery',
+    'led.greenOption': 'Green – charging',
+    'led.offOption': 'LED off – fully charged',
+    'led.greenReady': 'Green',
+    'led.greenReadyText': 'not connected',
     'led.blue': 'Blue',
     'led.redSteady': 'Red',
     'led.redFlash': 'Flashing red',
     'led.green': 'Green',
-    'led.off': 'Light off',
+    'led.off': 'LED off',
     'led.blueText': 'Bluetooth connection successful',
     'led.redSteadyText': 'Cover open or out of paper',
     'led.redFlashText': 'Print head overheat or low battery',
@@ -2773,6 +2798,7 @@ function setConnection(text, ok) {
 }
 
 const LED_KEYS = {
+  greenReady: 'led.greenReadyText',
   green: 'led.greenText',
   off: 'led.offText',
   redFlash: 'led.redFlashText',
