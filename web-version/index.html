@@ -729,6 +729,41 @@
         <button type="button" id="editorDelete" disabled data-i18n="editor.delete">Auswahl löschen</button>
       </div>
 
+      <div class="editor-frame-row">
+        <label class="frame-field"><span data-i18n="content.frame">Rahmen</span>
+          <select id="editorFrameType">
+            <optgroup label="Klassische Rahmen" data-i18n-label="frameGroup.classic">
+              <option value="none" selected data-i18n="frame.none">Kein Rahmen</option>
+              <option value="thin" data-i18n="frame.thin">Dünn</option>
+              <option value="double" data-i18n="frame.double">Doppelt</option>
+              <option value="rounded" data-i18n="frame.rounded">Abgerundet</option>
+              <option value="corners" data-i18n="frame.corners">Ecken</option>
+              <option value="dashed" data-i18n="frame.dashed">Gestrichelt</option>
+            </optgroup>
+            <optgroup label="Weihnachten" data-i18n-label="frameGroup.christmas">
+              <option value="christmas-stars" data-i18n="frame.christmasStars">Weihnachtssterne</option>
+              <option value="christmas-lights" data-i18n="frame.christmasLights">Lichterkette</option>
+              <option value="christmas-snow" data-i18n="frame.christmasSnow">Schneeflocken</option>
+            </optgroup>
+            <optgroup label="Ornamente" data-i18n-label="frameGroup.ornaments">
+              <option value="ornament-scroll" data-i18n="frame.ornaments">Ornamente</option>
+              <option value="ornament-filigree" data-i18n="frame.filigree">Filigran</option>
+            </optgroup>
+          </select>
+        </label>
+        <label class="frame-field"><span data-i18n="content.theme">Themen</span>
+          <select id="editorTheme">
+            <option value="none" selected data-i18n="scene.none">Kein Thema</option>
+            <option value="mountains" data-i18n="scene.mountains">Berge</option>
+            <option value="sea" data-i18n="scene.sea">Meer</option>
+            <option value="city" data-i18n="scene.city">City</option>
+            <option value="space" data-i18n="scene.space">Weltall</option>
+            <option value="forest" data-i18n="scene.forest">Wald</option>
+            <option value="desert" data-i18n="scene.desert">Wüste</option>
+          </select>
+        </label>
+      </div>
+
       <div id="qrPanel" class="qr-panel" hidden>
         <label class="field">
           <input id="qrTextInput" type="text" maxlength="300" autocomplete="off" data-i18n-placeholder="editor.qrPlaceholder">
@@ -779,41 +814,6 @@
       <p id="editorHint" class="hint" data-i18n="editor.hintStatic">Klick: Element auswählen • Doppelklick: Bearbeiten • Löschen mit Backspace</p>
       <p id="editorDimensions" class="label-dimensions" aria-live="polite">14 mm (96 px) × 40 mm (320 px)</p>
       <div class="editor-stage"><canvas id="editorCanvas" width="640" height="192"></canvas></div>
-
-      <div class="editor-frame-row">
-        <label class="frame-field"><span data-i18n="content.frame">Rahmen</span>
-          <select id="editorFrameType">
-            <optgroup label="Klassische Rahmen" data-i18n-label="frameGroup.classic">
-              <option value="none" selected data-i18n="frame.none">Kein Rahmen</option>
-              <option value="thin" data-i18n="frame.thin">Dünn</option>
-              <option value="double" data-i18n="frame.double">Doppelt</option>
-              <option value="rounded" data-i18n="frame.rounded">Abgerundet</option>
-              <option value="corners" data-i18n="frame.corners">Ecken</option>
-              <option value="dashed" data-i18n="frame.dashed">Gestrichelt</option>
-            </optgroup>
-            <optgroup label="Weihnachten" data-i18n-label="frameGroup.christmas">
-              <option value="christmas-stars" data-i18n="frame.christmasStars">Weihnachtssterne</option>
-              <option value="christmas-lights" data-i18n="frame.christmasLights">Lichterkette</option>
-              <option value="christmas-snow" data-i18n="frame.christmasSnow">Schneeflocken</option>
-            </optgroup>
-            <optgroup label="Ornamente" data-i18n-label="frameGroup.ornaments">
-              <option value="ornament-scroll" data-i18n="frame.ornaments">Ornamente</option>
-              <option value="ornament-filigree" data-i18n="frame.filigree">Filigran</option>
-            </optgroup>
-          </select>
-        </label>
-        <label class="frame-field"><span data-i18n="content.theme">Themen</span>
-          <select id="editorTheme">
-            <option value="none" selected data-i18n="scene.none">Kein Thema</option>
-            <option value="mountains" data-i18n="scene.mountains">Berge</option>
-            <option value="sea" data-i18n="scene.sea">Meer</option>
-            <option value="city" data-i18n="scene.city">City</option>
-            <option value="space" data-i18n="scene.space">Weltall</option>
-            <option value="forest" data-i18n="scene.forest">Wald</option>
-            <option value="desert" data-i18n="scene.desert">Wüste</option>
-          </select>
-        </label>
-      </div>
 
       <details id="editorClipartPanel" class="clipart-panel">
         <summary class="clipart-summary">
