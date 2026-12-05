@@ -307,6 +307,7 @@
   .composition-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
   .frame-field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .frame-field select { font: inherit; font-weight: 400; color: var(--text); padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 160px; }
+  .counter-field input { width: 92px; font: inherit; font-weight: 400; color: var(--text); padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
   .composition-row .hint.inline { margin: 0 0 8px; }
   .clipart-panel { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 0 14px; }
   .clipart-panel > summary { cursor: pointer; padding: 12px 0; font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
@@ -767,7 +768,11 @@
             <option value="" selected data-i18n="content.macroChoose">Einfügen …</option>
             <option value="date" data-i18n="content.macroDate">Datum</option>
             <option value="time" data-i18n="content.macroTime">Uhrzeit</option>
+            <option value="counter" data-i18n="content.macroCounter">Zähler</option>
           </select>
+        </label>
+        <label class="frame-field counter-field"><span data-i18n="content.counter">Zählerstand</span>
+          <input id="macroCounter" type="number" min="1" step="1" value="1" inputmode="numeric">
         </label>
       </div>
 
@@ -3272,6 +3277,27 @@ if (new URLSearchParams(location.search).has('selftest')) {
   let paletteDrag = null;
   const iconCache = new Map();
   let liveQrObject = null;
+  let macroCounter = 1;
+  const COUNTER_KEY = 'zaehler';
+
+  function normalizeCounter(value) {
+    const n = Number.parseInt(value, 10);
+    return Number.isFinite(n) && n >= 1 ? n : 1;
+  }
+
+  function setMacroCounter(value, persist = true) {
+    macroCounter = normalizeCounter(value);
+    if ($('macroCounter')) $('macroCounter').value = String(macroCounter);
+    if (persist) {
+      try { localStorage.setItem(COUNTER_KEY, String(macroCounter)); } catch (_) {}
+    }
+  }
+
+  function loadMacroCounter() {
+    let stored = null;
+    try { stored = localStorage.getItem(COUNTER_KEY); } catch (_) {}
+    setMacroCounter(stored, false);
+  }
 
   const catLabel = (cat) => {
     const key = `clipart.cat.${cat}`;
@@ -3294,6 +3320,8 @@ if (new URLSearchParams(location.search).has('selftest')) {
     'content.macroChoose': 'Einfügen …',
     'content.macroDate': 'Datum',
     'content.macroTime': 'Uhrzeit',
+    'content.macroCounter': 'Zähler',
+    'content.counter': 'Zählerstand',
     'editor.processHint': 'Text, Bild, Rahmen und Icons werden direkt auf dem Canvas komponiert; „Etikett speichern“ und „Drucken“ nutzen das fertige 1-Bit-Bild.',
     'editor.printInfo': '{w} × {h} Dot · {n} Byte',
   });
@@ -3312,6 +3340,8 @@ if (new URLSearchParams(location.search).has('selftest')) {
     'content.macroChoose': 'Insert …',
     'content.macroDate': 'Date',
     'content.macroTime': 'Time',
+    'content.macroCounter': 'Counter',
+    'content.counter': 'Counter value',
     'editor.processHint': 'Text, images, frames and icons are composed directly on the canvas; “Save label” and “Print” use the finished 1-bit image.',
     'editor.printInfo': '{w} × {h} dots · {n} bytes',
   });
@@ -3468,9 +3498,15 @@ if (new URLSearchParams(location.search).has('selftest')) {
   function addEditorTextMacro(kind) {
     const now = new Date();
     const pad = (value) => String(value).padStart(2, '0');
-    const value = kind === 'date'
-      ? `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`
-      : `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    let value;
+    if (kind === 'counter') {
+      value = String(macroCounter);
+      setMacroCounter(macroCounter + 1);
+    } else if (kind === 'date') {
+      value = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`;
+    } else {
+      value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
     const fontKey = $('editorFont').value;
     const sizeDots = snapEditorSize(parseInt($('editorSize').value, 10) || 32);
     const bold = $('editorBold').checked && !$('editorBold').disabled;
@@ -4950,7 +4986,17 @@ if (new URLSearchParams(location.search).has('selftest')) {
   $('editorTextMacro').addEventListener('change', (event) => {
     const kind = event.target.value;
     event.target.value = '';
-    if (kind === 'date' || kind === 'time') addEditorTextMacro(kind);
+    if (kind === 'date' || kind === 'time' || kind === 'counter') addEditorTextMacro(kind);
+  });
+  $('macroCounter').addEventListener('change', () => {
+    setMacroCounter($('macroCounter').value);
+  });
+  $('macroCounter').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      setMacroCounter($('macroCounter').value);
+      $('macroCounter').blur();
+    }
   });
   $('qrInsert').addEventListener('click', insertQrFromInput);
   $('qrTextInput').addEventListener('input', updateQrLivePreview);
@@ -5053,6 +5099,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   updateEditorDimensions();
   setEditorFrame('none');
   loadCalibration();
+  loadMacroCounter();
   applyLanguage(language);
   updateCalibrationHint();
   makeCategoryOptions();
