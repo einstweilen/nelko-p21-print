@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nelko P21 Web Edition — Technischer Überblick</title>
+<meta name="description" content="Technischer Überblick über die Nelko-P21-Webversion: Fabric.js-Editor, 1-Bit-Rasterpipeline, TSPL, Web Bluetooth, Spezifikationen und Grenzen.">
+<meta name="theme-color" content="#f6f7f9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d4ed8'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial' font-weight='700' font-size='22' fill='%23fff'%3EP21%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f5f7fa;
+    --paper:#ffffff;
+    --ink:#101827;
+    --muted:#5b6779;
+    --line:#dbe2ec;
+    --line-strong:#c4cedd;
+    --blue:#1d4ed8;
+    --blue-soft:#e9f0ff;
+    --teal:#0f766e;
+    --amber:#a16207;
+    --dark:#0d1524;
+    --dark-2:#121d30;
+    --dark-line:rgba(255,255,255,.14);
+    --mono:"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    --max:1180px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--sans);font-size:15.5px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  ::selection{background:var(--blue-soft)}
+  img{max-width:100%;display:block}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 28px}
+  .mono{font-family:var(--mono)}
+  .uppercase{text-transform:uppercase;letter-spacing:.12em}
+
+  /* Header */
+  .site-header{
+    position:sticky;top:0;z-index:20;
+    background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:22px;height:66px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+  .brand-mark{
+    width:30px;height:30px;display:grid;place-items:center;border-radius:7px;
+    background:var(--blue);color:#fff;font:700 9px/1 var(--mono);letter-spacing:-.03em;
+  }
+  .brand-text{display:flex;flex-direction:column;line-height:1.15}
+  .brand-text b{font-size:12.5px;letter-spacing:-.01em}
+  .brand-text span{color:var(--muted);font:500 9px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+  .nav{display:flex;align-items:center;gap:24px}
+  .nav a{color:var(--muted);font-size:12px;font-weight:600}
+  .nav a:hover{color:var(--ink);text-decoration:none}
+  .header-cta{
+    display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;
+    border:1px solid var(--line-strong);border-radius:7px;color:var(--ink);
+    font-size:11.5px;font-weight:700;background:var(--paper);
+    transition:border-color .15s ease,background .15s ease;
+  }
+  .header-cta:hover{border-color:var(--blue);background:var(--blue-soft);text-decoration:none}
+  .header-cta span{color:var(--blue);font-size:13px}
+
+  /* Shared */
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;
+    color:var(--blue);font:600 10px/1.4 var(--mono);letter-spacing:.13em;text-transform:uppercase;
+  }
+  .eyebrow::before{content:"";width:18px;height:1px;background:var(--blue)}
+  .section{padding:86px 0}
+  .section-head{display:grid;grid-template-columns:44px 1fr .9fr;gap:24px;align-items:start;margin-bottom:34px}
+  .section-no{font:600 11px/1.4 var(--mono);color:var(--blue);padding-top:11px}
+  .section-title{margin:0;font-size:clamp(1.8rem,3.2vw,2.8rem);line-height:1.05;letter-spacing:-.045em;font-weight:750}
+  .section-desc{margin:0;color:var(--muted);font-size:14px;line-height:1.7;padding-top:5px}
+  .kicker{font:600 10px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin:0 0 12px}
+  .button{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:42px;padding:0 16px;border-radius:7px;font-size:12.5px;font-weight:700;
+    border:1px solid transparent;transition:background .15s ease,border-color .15s ease;
+  }
+  .button:hover{text-decoration:none}
+  .button.primary{background:var(--blue);color:#fff}
+  .button.primary:hover{background:#1740b3}
+  .button.secondary{background:var(--paper);border-color:var(--line-strong);color:var(--ink)}
+  .button.secondary:hover{border-color:var(--blue);background:var(--blue-soft)}
+  .button .arrow{font-size:13px}
+
+  /* Hero */
+  .hero{padding:64px 0 58px;border-bottom:1px solid var(--line);background:var(--bg)}
+  .hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:46px;align-items:center}
+  .hero h1{
+    margin:0 0 18px;font-size:clamp(2.35rem,5vw,4.15rem);line-height:1.02;
+    letter-spacing:-.06em;font-weight:780;
+  }
+  .hero h1 span{display:block;color:var(--blue)}
+  .hero-lede{margin:0 0 24px;max-width:580px;color:var(--muted);font-size:16px;line-height:1.7}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:28px}
+  .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);max-width:590px}
+  .fact{padding:12px 12px 12px 0;border-right:1px solid var(--line)}
+  .fact:last-child{border-right:0;padding-left:12px}
+  .fact strong{display:block;font:700 15px/1.1 var(--mono);letter-spacing:-.04em}
+  .fact span{display:block;margin-top:4px;color:var(--muted);font:500 8.5px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+  .hero-figure{margin:0}
+  .app-window{border:1px solid var(--line-strong);border-radius:10px;background:var(--paper);overflow:hidden;box-shadow:0 18px 50px rgba(16,24,39,.12)}
+  .app-bar{display:flex;align-items:center;gap:5px;padding:8px 10px;border-bottom:1px solid var(--line);background:#f9fafc}
+  .app-dot{width:6px;height:6px;border-radius:50%;background:#cbd5e1}
+  .app-url{flex:1;margin-left:7px;padding:3px 8px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--muted);font:500 8.5px/1.2 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hero-figure img{width:100%}
+  .figcaption{display:flex;justify-content:space-between;gap:14px;margin-top:9px;color:var(--muted);font:500 9.5px/1.5 var(--mono);letter-spacing:.02em}
+  .figcaption b{color:var(--ink);font-weight:600}
+  .hero-note{margin:16px 0 0;color:var(--muted);font-size:11.5px;line-height:1.6}
+
+  /* Scope */
+  .scope-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .scope-card{border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:21px}
+  .scope-card .mark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:var(--blue-soft);color:var(--blue);font:700 10px/1 var(--mono);margin-bottom:22px}
+  .scope-card h3{margin:0 0 7px;font-size:15px;letter-spacing:-.02em}
+  .scope-card p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.65}
+
+  /* Architecture */
+  .architecture{background:var(--dark);color:#e8edf5;border-top:1px solid #1d2a3f;border-bottom:1px solid #1d2a3f}
+  .architecture .wrap{padding-top:78px;padding-bottom:82px}
+  .architecture .section-head{grid-template-columns:44px 1fr .9fr}
+  .architecture .section-title{color:#f4f7fb}
+  .architecture .section-desc{color:#a9b5c6}
+  .architecture .eyebrow{color:#8fb0ff}
+  .architecture .eyebrow::before{background:#8fb0ff}
+  .architecture .section-no{color:#8fb0ff}
+  .pipeline{display:grid;grid-template-columns:1fr 22px 1fr 22px 1fr 22px 1fr 22px 1fr;gap:6px;align-items:stretch;margin-top:30px}
+  .pipe{border:1px solid var(--dark-line);border-radius:7px;background:var(--dark-2);padding:14px}
+  .pipe small{display:block;color:#8290a4;font:500 8.5px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase;margin-bottom:9px}
+  .pipe strong{display:block;color:#f1f5fb;font-size:12px;line-height:1.35;letter-spacing:-.01em}
+  .pipe span{display:block;color:#98a6b9;font:500 9.5px/1.5 var(--mono);margin-top:7px}
+  .pipe-arrow{display:grid;place-items:center;color:#637187;font:400 15px/1 var(--mono)}
+  .code-panel{margin-top:18px;border:1px solid var(--dark-line);border-radius:7px;background:#08101d;overflow:hidden}
+  .code-head{display:flex;justify-content:space-between;gap:14px;padding:9px 13px;border-bottom:1px solid var(--dark-line);color:#7f8da2;font:500 8.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+  .code-panel pre{margin:0;padding:15px 16px;overflow:auto;color:#c7d3e4;font:500 10.5px/1.75 var(--mono)}
+  .code-panel pre .c{color:#6f7f95}
+  .code-panel pre .k{color:#9bb8ff}
+  .arch-note{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  .arch-note div{border-top:1px solid var(--dark-line);padding-top:11px;color:#9aa8ba;font-size:10.5px;line-height:1.55}
+  .arch-note b{display:block;color:#e5ebf4;font:600 9px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+
+  /* Editor */
+  .editor-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:start}
+  .editor-shot{border:1px solid var(--line);border-radius:9px;background:var(--paper);overflow:hidden}
+  .editor-shot img{width:100%}
+  .editor-shot figcaption{padding:9px 12px;border-top:1px solid var(--line);color:var(--muted);font:500 9px/1.5 var(--mono);display:flex;justify-content:space-between;gap:12px}
+  .editor-copy p{color:var(--muted);font-size:13.5px;line-height:1.7}
+  .spec-list{margin:22px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+  .spec-list li{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}
+  .spec-list b{font:600 9px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .spec-list span{color:var(--ink);line-height:1.5}
+
+  /* Table */
+  .data-table{width:100%;border-collapse:collapse;border-top:1px solid var(--line);font-size:12.5px}
+  .data-table th{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);color:var(--muted);font:600 8.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+  .data-table td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+  .data-table td:first-child{width:28%;font-weight:650;white-space:nowrap}
+  .data-table td:last-child{color:var(--muted)}
+  .table-scroll{overflow-x:auto}
+
+  /* Screenshots */
+  .shot-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:16px;align-items:start}
+  .shot{border:1px solid var(--line);border-radius:9px;background:var(--paper);overflow:hidden}
+  .shot img{width:100%}
+  .shot figcaption{padding:9px 12px;border-top:1px solid var(--line);color:var(--muted);font:500 9px/1.5 var(--mono);display:flex;justify-content:space-between;gap:12px}
+  .shot figcaption b{color:var(--ink);font-weight:600}
+
+  /* Limits */
+  .limits-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .limit{border-left:2px solid var(--amber);background:#fffaf0;padding:13px 16px;border-radius:0 6px 6px 0}
+  .limit b{display:block;font-size:12px;letter-spacing:-.01em;margin-bottom:3px}
+  .limit span{display:block;color:#765c2a;font-size:11.5px;line-height:1.55}
+  .spec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+  .spec-card{border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:13px}
+  .spec-card strong{display:block;font:700 14px/1.2 var(--mono);letter-spacing:-.04em}
+  .spec-card span{display:block;margin-top:5px;color:var(--muted);font:500 8.5px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+
+  /* Data */
+  .data-band{border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:24px;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:start}
+  .data-band h3{margin:0 0 8px;font-size:17px;letter-spacing:-.03em}
+  .data-band p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.7}
+  .flow{display:grid;gap:7px;margin-top:4px}
+  .flow div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font:500 10px/1.5 var(--mono);color:var(--muted)}
+  .flow b{color:var(--ink);font-weight:600}
+  .flow span:last-child{text-align:right}
+
+  /* Start */
+  .start{background:var(--blue);color:#fff;border-radius:9px;padding:32px;display:flex;align-items:center;justify-content:space-between;gap:30px}
+  .start h2{margin:0 0 7px;font-size:clamp(1.6rem,3vw,2.4rem);line-height:1.05;letter-spacing:-.045em}
+  .start p{margin:0;color:#c9d9ff;font-size:12.5px}
+  .start .button{background:#fff;color:var(--blue);flex:none}
+  .start .button:hover{background:#edf2ff}
+
+  /* Footer */
+  .site-footer{border-top:1px solid var(--line);margin-top:58px}
+  .site-footer .wrap{display:flex;justify-content:space-between;gap:24px;padding-top:21px;padding-bottom:28px;color:var(--muted);font-size:10.5px}
+  .footer-brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:650;font-size:11.5px}
+  .footer-brand .brand-mark{width:24px;height:24px;font-size:8px;border-radius:5px}
+  .footer-links{display:flex;flex-wrap:wrap;gap:14px;justify-content:flex-end}
+  .footer-links a{color:var(--muted)}
+  .footer-links a:hover{color:var(--ink)}
+  .footer-meta{max-width:410px;text-align:right;line-height:1.6}
+
+  @media (max-width:980px){
+    .nav{display:none}
+    .hero-grid{grid-template-columns:1fr;gap:32px}
+    .hero-figure{max-width:760px}
+    .section-head{grid-template-columns:36px 1fr;gap:16px}
+    .section-desc{grid-column:2;padding-top:0;margin-top:-10px}
+    .pipeline{grid-template-columns:1fr;gap:7px}
+    .pipe-arrow{display:none}
+    .editor-grid{grid-template-columns:1fr;gap:24px}
+    .data-band{grid-template-columns:1fr;gap:14px}
+    .start{flex-direction:column;align-items:flex-start}
+    .start .button{width:100%}
+    .site-footer .wrap{flex-direction:column}
+    .footer-links{justify-content:flex-start}
+    .footer-meta{text-align:left}
+  }
+  @media (max-width:700px){
+    .wrap{padding:0 18px}
+    .hero h1{overflow-wrap:break-word}
+    .section{padding:60px 0}
+    .hero{padding:45px 0 42px}
+    .hero h1{font-size:clamp(2.1rem,10.5vw,3.1rem)}
+    .hero-lede{font-size:14.5px}
+    .facts{grid-template-columns:1fr 1fr}
+    .fact:nth-child(2){border-right:0}
+    .fact:nth-child(3){border-top:1px solid var(--line);padding-left:0}
+    .fact:nth-child(4){border-top:1px solid var(--line)}
+    .scope-grid,.shot-grid,.limits-grid{grid-template-columns:1fr}
+    .architecture .wrap{padding-top:58px;padding-bottom:62px}
+    .pipeline{grid-template-columns:1fr;gap:7px}
+    .pipe-arrow{display:none}
+    .pipe:nth-of-type(7),.pipe:nth-of-type(9){display:block}
+    .arch-note{grid-template-columns:1fr}
+    .spec-grid{grid-template-columns:1fr 1fr}
+    .spec-list li{grid-template-columns:92px 1fr}
+    .data-table td:first-child{white-space:normal}
+    .start{padding:24px}
+    .site-footer .wrap{padding-top:18px}
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Nelko P21 Web Edition">
+      <span class="brand-mark">P21</span>
+      <span class="brand-text"><b>Nelko P21</b><span>Web Edition / Technical Overview</span></span>
+    </a>
+    <nav class="nav" aria-label="Abschnitte">
+      <a href="#zweck">Zweck</a>
+      <a href="#architektur">Architektur</a>
+      <a href="#editor">Editor</a>
+      <a href="#funktionen">Funktionen</a>
+      <a href="#grenzen">Grenzen</a>
+      <a href="#start">Start</a>
+    </nav>
+    <a class="header-cta" href="index.html">Web-App öffnen <span>↗</span></a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow">Statische Webanwendung · Nelko P21</p>
+          <h1>Etikettdesign für den P21. <span>Direkt im Browser.</span></h1>
+          <p class="hero-lede">Die Webversion verbindet einen Fabric.js-Editor mit einer 1-Bit-Rasterpipeline und Web Bluetooth. Sie läuft als statische Seite; Gestaltung, QR-Erzeugung und Bitmap-Konvertierung finden lokal statt.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="index.html">Web-App öffnen <span class="arrow">↗</span></a>
+            <a class="button secondary" href="https://github.com/einstweilen/nelko-p21-print" target="_blank" rel="noopener">Quellcode auf GitHub</a>
+          </div>
+          <div class="facts" aria-label="Technische Kurzdaten">
+            <div class="fact"><strong>96</strong><span>Dot Druckbreite</span></div>
+            <div class="fact"><strong>203</strong><span>dpi</span></div>
+            <div class="fact"><strong>1</strong><span>Bit pro Pixel</span></div>
+            <div class="fact"><strong>0</strong><span>Server im Datenpfad</span></div>
+          </div>
+          <p class="hero-note">Getestet mit Nelko P21, Hardware 0.2.2, Firmware 4.2.14. Web Bluetooth erfordert einen Chromium-basierten Desktop-Browser.</p>
+        </div>
+        <figure class="hero-figure">
+          <div class="app-window">
+            <div class="app-bar"><span class="app-dot"></span><span class="app-dot"></span><span class="app-dot"></span><span class="app-url">nelko-p21.pages.dev</span></div>
+            <img src="onepager/editor.png" alt="Editor der Nelko-P21-Webversion mit 14 × 50 mm Etikett, Berg-Theme, Text und QR-Code" width="810" height="577">
+          </div>
+          <figcaption><span><b>Abb. 1</b> Editor / 14 × 50 mm</span><span>Canvas 2× · Output 1×</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="zweck">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-no">01</span>
+        <div>
+          <p class="kicker">Zweck</p>
+          <h2 class="section-title">Ein nachvollziehbares Werkzeug für ein konkretes Gerät.</h2>
+        </div>
+        <p class="section-desc">Die Anwendung ist kein allgemeiner Label-Designer und kein Cloud-Dienst. Sie ist auf den P21, seine Auflösung, seinen Druckkopf und seine Bluetooth-Schnittstelle zugeschnitten.</p>
+      </div>
+      <div class="scope-grid">
+        <article class="scope-card">
+          <span class="mark">01</span>
+          <h3>Clientseitig</h3>
+          <p>HTML, CSS und JavaScript als statische Dateien. Kein Backend, kein Konto, keine Datenbank. Der Browser ist die Laufzeitumgebung.</p>
+        </article>
+        <article class="scope-card">
+          <span class="mark">02</span>
+          <h3>Hardwarenah</h3>
+          <p>Der Editor arbeitet bereits mit der Zielauflösung. Der Export erzeugt ein 96-Dot-Bitmap, das ohne weitere Bildverarbeitung an den Drucker geht.</p>
+        </article>
+        <article class="scope-card">
+          <span class="mark">03</span>
+          <h3>Reproduzierbar</h3>
+          <p>Feste Rasterregeln, ein definierter 1-Bit-Threshold und ein kalibrierbarer Gap-Versatz machen das Ergebnis über Durchläufe hinweg vergleichbar.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="architecture" id="architektur">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-no">02</span>
+        <div>
+          <p class="kicker">Datenfluss</p>
+          <h2 class="section-title">Vom Canvas zum 1-Bit-Bitmap.</h2>
+        </div>
+        <p class="section-desc">Die Pipeline ist bewusst kurz: Komposition im Browser, Rasterisierung, Thresholding, TSPL-Job und Übertragung über GATT. Es gibt keine Zwischenschicht und keinen externen Dienst.</p>
+      </div>
+
+      <div class="pipeline" aria-label="Verarbeitungskette">
+        <div class="pipe"><small>Schritt 01</small><strong>Fabric.js Canvas</strong><span>Text, Bilder, Themes, Passepartout</span></div>
+        <div class="pipe-arrow" aria-hidden="true">→</div>
+        <div class="pipe"><small>Schritt 02</small><strong>Rasterizer</strong><span>2×-Canvas, Rotation für den Druck</span></div>
+        <div class="pipe-arrow" aria-hidden="true">→</div>
+        <div class="pipe"><small>Schritt 03</small><strong>1-Bit-Threshold</strong><span>Graustufen → Schwarz / Weiß</span></div>
+        <div class="pipe-arrow" aria-hidden="true">→</div>
+        <div class="pipe"><small>Schritt 04</small><strong>TSPL / BLE</strong><span>BITMAP 96 × H, GATT FF00</span></div>
+        <div class="pipe-arrow" aria-hidden="true">→</div>
+        <div class="pipe"><small>Schritt 05</small><strong>Nelko P21</strong><span>203 dpi, Thermodruck</span></div>
+      </div>
+
+      <div class="code-panel" aria-label="Auszug aus der Exportlogik">
+        <div class="code-head"><span>export / pipeline</span><span>konzeptioneller Auszug</span></div>
+        <pre><span class="c">// Editor: 2× Zielauflösung</span>
+landscape = editorCanvas.toCanvasElement(1 / <span class="k">SCALE</span>)
+bitmap    = rotate90(landscape)
+padded    = shiftPrintCanvas(bitmap)   <span class="c">// + calY Gap-Zeilen</span>
+bytes     = threshold(padded)          <span class="c">// 1 Bit / Pixel</span>
+job       = tspl(<span class="k">BITMAP</span>, bytes, 96, H)</pre>
+      </div>
+
+      <div class="arch-note">
+        <div><b>Auflösung</b>Der Canvas ist doppelt so groß wie der Druck. Das reduziert Kantenartefakte bei Text und Rahmen, bevor auf 1 Bit reduziert wird.</div>
+        <div><b>Gap-Padding</b>Der P21 startet das Bitmap um einen festen Versatz verspätet. 16 weiße Zeilen oben werden daher in das Bitmap aufgenommen; die 1:1-Vorschau blendet sie wieder aus.</div>
+        <div><b>Bluetooth</b>Web Bluetooth öffnet den Geräte-Chooser; die App filtert auf Name und den vom P21 beworbenen Service <span class="mono">AF30</span>. Der GATT-Zugriff erfolgt über <span class="mono">FF00</span>.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="editor">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-no">03</span>
+        <div>
+          <p class="kicker">Editor</p>
+          <h2 class="section-title">Der Canvas ist die Vorschau.</h2>
+        </div>
+        <p class="section-desc">Text, Icons, Themes und QR-Codes werden direkt auf der Etikettfläche komponiert. Die 1:1-Ansicht zeigt das fertige Bitmap; Layouts und Ebenen müssen nicht separat exportiert werden.</p>
+      </div>
+      <div class="editor-grid">
+        <figure class="editor-shot">
+          <img src="onepager/label.png" alt="Fertiges 14 × 50 mm Etikett mit Bergmotiv, GIPFEL GLÜCK und QR-Code" width="814" height="208">
+          <figcaption><span>14 × 50 mm · 96 × 400 Dot</span><span>1-Bit · 203 dpi</span></figcaption>
+        </figure>
+        <div class="editor-copy">
+          <p>Die Gestaltung ist direkt manipulation: Textboxen, Bilder, Icons und QR-Codes sind Fabric-Objekte. Auswahl, Skalierung und Positionierung wirken unmittelbar auf das Druckbitmap.</p>
+          <ul class="spec-list">
+            <li><b>Text</b><span>Fabric.js Textbox, 13 Schriftstapel, Größe und Ausrichtung direkt auf dem Canvas.</span></li>
+            <li><b>Layout</b><span>14-mm-Rollen in 30, 40 und 50 mm; Kalibrierung für Gap und Offset.</span></li>
+            <li><b>QR</b><span>UTF-8-Byte-Modus, Fehlerkorrektur M, lokale Erzeugung, Live-Vorschau auf dem Canvas.</span></li>
+            <li><b>Ausgabe</b><span>1:1-Vorschau, PNG-Export und direkter Druck über Web Bluetooth.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="funktionen">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-no">04</span>
+        <div>
+          <p class="kicker">Funktionsumfang</p>
+          <h2 class="section-title">Komponenten und Umsetzung.</h2>
+        </div>
+        <p class="section-desc">Der Umfang ist auf den Etikettendruck begrenzt. Die folgende Übersicht beschreibt, was implementiert ist und auf welcher technischen Grundlage es arbeitet.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Bereich</th><th>Umsetzung</th></tr></thead>
+          <tbody>
+            <tr><td>Text und Typografie</td><td>Fabric.js-Textboxen; 13 Schriftstapel, darunter Pixel- und Vektorschriften; Größenraster und Fett/Ausrichtung.</td></tr>
+            <tr><td>Themes und Rahmen</td><td>Prozedurale Canvas-2D-Linienzeichnungen für sechs Themen; Rahmen als Rasterlayer mit Passepartout.</td></tr>
+            <tr><td>Clipart</td><td>1.476 PNG-Icons in 16 × 16 px, 19 Kategorien, lokales Manifest; Drag &amp; Drop oder Klickplatzierung.</td></tr>
+            <tr><td>QR-Codes</td><td><span class="mono">qrcode-generator</span>, Byte-Modus, UTF-8, Fehlerkorrektur M; Live-Erzeugung auf dem Canvas.</td></tr>
+            <tr><td>1:1-Vorschau</td><td>Thresholded Bitmap; Gap-Zeilen werden für die Anzeige abgeschnitten, im Druckjob bleiben sie enthalten.</td></tr>
+            <tr><td>Druck</td><td>TSPL-Bitmap über Web Bluetooth; GATT-Service <span class="mono">FF00</span>; Chooser-Filter auf Name und <span class="mono">AF30</span>.</td></tr>
+            <tr><td>Kalibrierung</td><td>X/Y-Offset, Gap-Padding, Kalibrierstreifen für 14 × 30, 14 × 40 und 14 × 50 mm.</td></tr>
+            <tr><td>Persistenz</td><td>Kalibrierwerte lokal im Browser (<span class="mono">localStorage</span>); keine Projekt- oder Cloud-Synchronisation.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-no">05</span>
+        <div>
+          <p class="kicker">Ausgabe</p>
+          <h2 class="section-title">Zwei Ansichten, ein Bitmap.</h2>
+        </div>
+        <p class="section-desc">Die Vorschau und der Druckjob basieren auf demselben 1-Bit-Bild. Das reduziert Differenzen zwischen Entwurf und Ausdruck auf die physikalischen Grenzen des Druckers.</p>
+      </div>
+      <div class="shot-grid">
+        <figure class="shot">
+          <img src="onepager/clipart.png" alt="Clipart-Auswahl mit 1.476 Pixel-Icons und Kategorieauswahl" width="810" height="424" loading="lazy">
+          <figcaption><span><b>Abb. 2</b> Clipart-Manifest</span><span>1.476 PNGs · 19 Kategorien</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="onepager/print.png" alt="1:1-Vorschau und Druckbutton in der Webversion" width="860" height="232" loading="lazy">
+          <figcaption><span><b>Abb. 3</b> 1:1-Vorschau / Druck</span><span>96 × H Dot · 1 Bit</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="grenzen">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-no">06</span>
+        <div>
+          <p class="kicker">Grenzen</p>
+          <h2 class="section-title">Was die Hardware und der Browser vorgeben.</h2>
+        </div>
+        <p class="section-desc">Die folgenden Einschränkungen sind bewusst dokumentiert. Sie ergeben sich aus dem Druckkopf, dem Etikettenformat und den Sicherheitsregeln von Web Bluetooth.</p>
+      </div>
+      <div class="limits-grid">
+        <div class="limit"><b>12-mm-Druckkopf auf 14-mm-Rolle</b><span>Der P21 hat 96 adressierbare Dot. Die äußeren 1 mm pro Seite sind nicht bedruckbar; X-Offset zentriert das Bitmap, kann diese Fläche aber nicht erreichen.</span></div>
+        <div class="limit"><b>Web Bluetooth nur in Chromium</b><span>Chrome, Edge und Opera auf dem Desktop unterstützen die benötigte API. Safari und Firefox bieten keinen kompatiblen Web-Bluetooth-Stack.</span></div>
+        <div class="limit"><b>Monochrom, 1 Bit</b><span>Es gibt keine Graustufen oder Farben im Druck. Halbton-Effekte müssen über Thresholding und Muster erzeugt werden.</span></div>
+        <div class="limit"><b>Keine Cloud-Synchronisation</b><span>Die Anwendung hat kein Konto, keine Datenbank und keine Projektablage. Ein Etikett ist eine lokale Sitzung, kein gespeichertes Cloud-Dokument.</span></div>
+      </div>
+      <div class="spec-grid">
+        <div class="spec-card"><strong>96 Dot</strong><span>Druckbreite / 12 mm</span></div>
+        <div class="spec-card"><strong>203 dpi</strong><span>Auflösung</span></div>
+        <div class="spec-card"><strong>1 Bit</strong><span>Farbtiefe</span></div>
+        <div class="spec-card"><strong>14 mm</strong><span>Rollenbreite</span></div>
+        <div class="spec-card"><strong>30 / 40 / 50</strong><span>Kalibrierlängen in mm</span></div>
+        <div class="spec-card"><strong>BLE</strong><span>Web Bluetooth</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-no">07</span>
+        <div>
+          <p class="kicker">Datenpfad</p>
+          <h2 class="section-title">Lokal by design.</h2>
+        </div>
+        <p class="section-desc">Die Anwendung ist statisch. Es gibt keinen Anwendungsserver, der Etikettdaten empfängt oder speichert. Der einzige ausgehende Datenpfad ist die Bluetooth-Verbindung zum Drucker.</p>
+      </div>
+      <div class="data-band">
+        <div>
+          <h3>Keine Uploads, keine Konten.</h3>
+          <p>HTML, CSS, JavaScript, Fonts, Cliparts und die QR-Bibliothek werden als Dateien geladen. Der Editor arbeitet danach ausschließlich im Browser. Kalibrierwerte bleiben lokal; es gibt keine Telemetrie und keine externe API.</p>
+        </div>
+        <div class="flow">
+          <div><b>Eingabe</b><span>Browser / lokal</span></div>
+          <div><b>QR-Erzeugung</b><span>qrcode-generator / lokal</span></div>
+          <div><b>Bitmap</b><span>Canvas / 1 Bit</span></div>
+          <div><b>Ausgabe</b><span>Web Bluetooth → P21</span></div>
+          <div><b>Persistenz</b><span>localStorage / Kalibrierung</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="start">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-no">08</span>
+        <div>
+          <p class="kicker">Inbetriebnahme</p>
+          <h2 class="section-title">Vier Schritte bis zum Ausdruck.</h2>
+        </div>
+        <p class="section-desc">Voraussetzungen: ein Nelko P21, eine 14-mm-Rolle und ein Chromium-Browser mit Web-Bluetooth-Unterstützung.</p>
+      </div>
+      <div class="data-band" style="margin-bottom:22px">
+        <div>
+          <h3>Ablauf</h3>
+          <p>Die Web-App ist unter <span class="mono">index.html</span> erreichbar. Die Verbindung wird über den Browser-Chooser hergestellt; die weiteren Schritte erfolgen in der Oberfläche.</p>
+        </div>
+        <div class="flow">
+          <div><b>01</b><span>Web-App öffnen</span></div>
+          <div><b>02</b><span>P21 per Web Bluetooth verbinden</span></div>
+          <div><b>03</b><span>Labelmaße und Gap prüfen</span></div>
+          <div><b>04</b><span>Gestalten, 1:1 prüfen, drucken</span></div>
+        </div>
+      </div>
+      <div class="start">
+        <div>
+          <h2>Web-App öffnen</h2>
+          <p>Statische Anwendung · keine Installation · kein Login</p>
+        </div>
+        <a class="button" href="index.html">Zu index.html <span class="arrow">↗</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div>
+      <div class="footer-brand"><span class="brand-mark">P21</span>Nelko P21 · Web Edition</div>
+    </div>
+    <div>
+      <div class="footer-links">
+        <a href="index.html">Web-App</a>
+        <a href="https://github.com/einstweilen/nelko-p21-print" target="_blank" rel="noopener">GitHub</a>
+        <a href="licenses.html">Lizenzen &amp; Credits</a>
+        <a href="#top">Nach oben ↑</a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap" style="display:block;padding-top:0;padding-bottom:24px">
+    <div class="footer-meta" style="max-width:none;text-align:left">Technischer Überblick. Web Bluetooth ist derzeit nur in Chromium-basierten Desktop-Browsern verfügbar. Keine Cloud, keine Tracker, keine externen Requests im Editorbetrieb.</div>
+  </div>
+</footer>
+</body>
+</html>
