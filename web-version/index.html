@@ -762,6 +762,13 @@
             <option value="desert" data-i18n="scene.desert">Wüste</option>
           </select>
         </label>
+        <label class="frame-field"><span data-i18n="content.macros">Textmakros</span>
+          <select id="editorTextMacro">
+            <option value="" selected data-i18n="content.macroChoose">Einfügen …</option>
+            <option value="date" data-i18n="content.macroDate">Datum</option>
+            <option value="time" data-i18n="content.macroTime">Uhrzeit</option>
+          </select>
+        </label>
       </div>
 
       <div id="qrPanel" class="qr-panel" hidden>
@@ -3283,6 +3290,10 @@ if (new URLSearchParams(location.search).has('selftest')) {
     'editor.qrError': 'QR-Code konnte nicht erzeugt werden – Text evtl. zu lang.',
     'editor.delete': 'Auswahl löschen',
     'editor.hintStatic': 'Klick: Element auswählen • Doppelklick: Bearbeiten • Löschen mit Backspace',
+    'content.macros': 'Textmakros',
+    'content.macroChoose': 'Einfügen …',
+    'content.macroDate': 'Datum',
+    'content.macroTime': 'Uhrzeit',
     'editor.processHint': 'Text, Bild, Rahmen und Icons werden direkt auf dem Canvas komponiert; „Etikett speichern“ und „Drucken“ nutzen das fertige 1-Bit-Bild.',
     'editor.printInfo': '{w} × {h} Dot · {n} Byte',
   });
@@ -3297,6 +3308,10 @@ if (new URLSearchParams(location.search).has('selftest')) {
     'editor.qrError': 'Could not create the QR code – text may be too long.',
     'editor.delete': 'Delete selection',
     'editor.hintStatic': 'Click: select element • Double-click: edit • Delete with Backspace',
+    'content.macros': 'Text macros',
+    'content.macroChoose': 'Insert …',
+    'content.macroDate': 'Date',
+    'content.macroTime': 'Time',
     'editor.processHint': 'Text, images, frames and icons are composed directly on the canvas; “Save label” and “Print” use the finished 1-bit image.',
     'editor.printInfo': '{w} × {h} dots · {n} bytes',
   });
@@ -3446,6 +3461,37 @@ if (new URLSearchParams(location.search).has('selftest')) {
     editorCanvas.renderAll();
     text.enterEditing();
     text.selectAll();
+    syncEditorSelection();
+    scheduleExport();
+  }
+
+  function addEditorTextMacro(kind) {
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, '0');
+    const value = kind === 'date'
+      ? `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`
+      : `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const fontKey = $('editorFont').value;
+    const sizeDots = snapEditorSize(parseInt($('editorSize').value, 10) || 32);
+    const bold = $('editorBold').checked && !$('editorBold').disabled;
+    const text = new fabric.Textbox(value, {
+      left: W / 2,
+      top: H / 2,
+      originX: 'center',
+      originY: 'center',
+      width: Math.min(W - 40, 590),
+      fontFamily: FONT_STACKS[fontKey] || FONT_STACKS.sans,
+      fontSize: sizeDots * SCALE,
+      fontWeight: bold ? 'bold' : 'normal',
+      fill: '#000000',
+      textAlign: $('editorAlign').value,
+      editable: true,
+      objectCaching: false,
+      data: { text: true, fontKey, macro: kind },
+    });
+    editorCanvas.add(text);
+    editorCanvas.setActiveObject(text);
+    editorCanvas.renderAll();
     syncEditorSelection();
     scheduleExport();
   }
@@ -4901,6 +4947,11 @@ if (new URLSearchParams(location.search).has('selftest')) {
   $('editorAlign').addEventListener('change', applyTextStyle);
   $('editorAddText').addEventListener('click', addEditorText);
   $('editorAddQr').addEventListener('click', openQrPanel);
+  $('editorTextMacro').addEventListener('change', (event) => {
+    const kind = event.target.value;
+    event.target.value = '';
+    if (kind === 'date' || kind === 'time') addEditorTextMacro(kind);
+  });
   $('qrInsert').addEventListener('click', insertQrFromInput);
   $('qrTextInput').addEventListener('input', updateQrLivePreview);
   $('qrCancel').addEventListener('click', closeQrPanel);
