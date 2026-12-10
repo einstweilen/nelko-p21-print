@@ -4846,11 +4846,11 @@ if (new URLSearchParams(location.search).has('selftest')) {
       ctx.fillText(String(value), Math.round(x), Math.round(y));
     };
     const dither2 = (bx, y, w, h, level) => {
-      const cells = [[0, 0], [1, 0], [0, 1], [1, 1]];
-      const count = Math.round(level * 4);
       for (let yy = y; yy < y + h; yy += 2) {
         for (let xx = bx; xx < bx + w; xx += 2) {
-          for (let k = 0; k < count; k += 1) fill(xx + cells[k][0], yy + cells[k][1], 1, 1);
+          const blockX = (xx - bx) / 2;
+          const blockY = (yy - y) / 2;
+          if ((blockX + blockY) % 2 === 0) fill(xx, yy, 2, 2);
         }
       }
     };
@@ -4873,10 +4873,10 @@ if (new URLSearchParams(location.search).has('selftest')) {
       for (let i = 0; i < 18; i += 2 * period) {
         for (let k = 0; k < period; k += 1) fill(x + i + k, 40, 1, 15);
       }
-      text(label, x, 58, 8);
+      text(label, x, 59, 8);
     });
 
-    text('GRAY 2x2', 6, 67, 8);
+    text('GRAY 2x2', 6, 70, 8);
     [1, 0.5, 0].forEach((level, k) => {
       const bx = 6 + k * 26;
       if (level >= 1) fill(bx, 75, 26, 22);
@@ -4888,7 +4888,9 @@ if (new URLSearchParams(location.search).has('selftest')) {
     text('CHECK 2-DOT', 6, 110, 8);
     for (let yy = 117; yy < 136; yy += 2) {
       for (let xx = 6; xx < W - 10; xx += 2) {
-        if (((xx / 2) + (yy / 2)) % 2 === 0) fill(xx, yy, 2, 2);
+        const blockX = (xx - 6) / 2;
+        const blockY = (yy - 117) / 2;
+        if ((blockX + blockY) % 2 === 0) fill(xx, yy, 2, 2);
       }
     }
     text('1:1 LIMIT', 6, 142, 8);
