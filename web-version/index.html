@@ -361,6 +361,7 @@
   .editor-stage { margin-top: 12px; max-width: 100%; overflow: hidden; text-align: center; padding: 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
   .editor-stage .canvas-container { margin: 0 auto; max-width: 100%; box-shadow: 0 10px 26px rgba(17, 24, 39, .12); border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; background: #ffffff; }
   .editor-stage .canvas-container canvas { width: 100% !important; height: auto !important; max-width: 100%; }
+  .editor-stage.drag-target { outline: 2px dashed var(--accent); outline-offset: 3px; }
   .editor-frame-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
   .editor-panel .hint { margin-top: 10px; }
   @media (max-width: 760px) { .editor-text-tools { grid-template-columns: 1fr 1fr; } .editor-size { grid-column: 1 / -1; } }
@@ -4736,23 +4737,81 @@ if (new URLSearchParams(location.search).has('selftest')) {
     $('calSizeHint').textContent = t('cal.testHint', { w, h });
   }
 
-  async function buildCalibrationTest() {
-    const { height } = targetSize();
-    const assets = {
-      240: 'calibration-14x30.png',
-      320: 'calibration-14x40.png',
-      400: 'calibration-14x50.png',
-    };
-    const img = new Image();
-    img.src = assets[height] || 'calibration-14x50.png';
-    await img.decode();
+  function buildCalibrationTest() {
+    const { width, height, wMm, hMm } = targetSize();
+    const W = width;
+    const H = height;
+    const cx = W / 2;
     const c = document.createElement('canvas');
-    c.width = 96;
-    c.height = height;
+    c.width = W;
+    c.height = H;
     const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, 96, height);
-    ctx.drawImage(img, 0, 0);
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#000000';
+
+    const line = (x, y, w, h) => ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+    const text = (value, x, y, size = 12, align = 'left') => {
+      ctx.font = `700 ${size}px "Helvetica Neue", Arial, sans-serif`;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(value), Math.round(x), Math.round(y));
+    };
+
+    // Feed scale: one central scale, no zero label, wide 1px edge line.
+    line(8, 0, W - 17, 1);
+    line(8, H - 1, W - 17, 1);
+    for (let i = 4; i <= 48; i += 4) {
+      const half = i % 8 === 0 ? 8 : 4;
+      line(cx - half, i, half * 2, 1);
+      line(cx - half, H - 1 - i, half * 2, 1);
+    }
+    [16, 32, 48].forEach((i) => {
+      text(i, 22, Math.max(6, i), 12, 'left');
+      text(i, 22, Math.min(H - 6, H - 1 - i), 12, 'left');
+    });
+    [8, 24, 40].forEach((i) => {
+      text(i, 58, Math.max(6, i), 12, 'left');
+      text(i, 58, Math.min(H - 6, H - 1 - i), 12, 'left');
+    });
+
+    // Side scales: left in the upper sector, right in the lower sector.
+    const sideTop = Math.min(112, H / 2 - 36);
+    const sideBottom = H - 100;
+    line(0, sideTop, 17, 1);
+    line(0, sideTop - 10, 1, 20);
+    [4, 8, 12, 16].forEach((i) => line(i, sideTop - (i % 8 === 0 ? 5 : 3), 1, i % 8 === 0 ? 10 : 6));
+    text(8, 6, sideTop - 17, 12, 'left');
+    text(16, 10, sideTop + 7, 12, 'left');
+    line(W - 17, sideBottom, 17, 1);
+    line(W - 1, sideBottom - 10, 1, 20);
+    [4, 8, 12, 16].forEach((i) => line(W - 1 - i, sideBottom - (i % 8 === 0 ? 5 : 3), 1, i % 8 === 0 ? 10 : 6));
+    text(8, W - 14, sideBottom - 17, 12, 'left');
+    text(16, W - 24, sideBottom + 7, 12, 'left');
+
+    // Crosshair and 1px side marks at the label centre line.
+    line(cx, 0, 1, H);
+    line(0, H / 2, W, 1);
+    line(cx - 2, H / 2 - 2, 5, 5);
+    line(0, H / 2 - 10, 1, 20);
+    line(W - 1, H / 2 - 10, 1, 20);
+
+    // Centred size block above/over the crosshair, on a white patch.
+    const line1 = `${wMm}x${hMm} mm`;
+    const line2 = `${W}x${H} px`;
+    ctx.font = '700 9px "Helvetica Neue", Arial, sans-serif';
+    const textWidth = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width);
+    const boxWidth = Math.ceil(textWidth) + 6;
+    const boxLeft = Math.round((W - boxWidth) / 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(boxLeft, H / 2 - 16, boxWidth, 31);
+    ctx.fillStyle = '#000000';
+    text(line1, cx, H / 2 - 11, 9, 'center');
+    text(line2, cx, H / 2 + 2, 9, 'center');
+
+    text('TOP', W - 4, 58, 9, 'right');
+    text('BOTTOM', W - 4, H - 70, 9, 'right');
     return c;
   }
 
@@ -4802,7 +4861,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       return;
     }
     const old = { bytes: printBytes, w: printW, h: printH };
-    const test = await buildCalibrationTest();
+    const test = buildCalibrationTest();
     printBytes = threshold(test);
     printW = test.width;
     printH = test.height;
@@ -4952,6 +5011,9 @@ if (new URLSearchParams(location.search).has('selftest')) {
       btn.draggable = false;
       btn.addEventListener('dragstart', (event) => event.preventDefault());
       btn.addEventListener('pointerdown', (event) => startEditorPaletteDrag(event, entry, btn));
+      btn.addEventListener('lostpointercapture', () => {
+        if (paletteDrag && paletteDrag.button === btn) onEditorPaletteCancel();
+      });
       btn.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -4966,8 +5028,9 @@ if (new URLSearchParams(location.search).has('selftest')) {
 
   function startEditorPaletteDrag(event, entry, button) {
     if (event.button !== undefined && event.button !== 0) return;
-    if (paletteDrag) return;
+    if (paletteDrag) onEditorPaletteCancel();
     event.preventDefault();
+    document.querySelector('.editor-stage')?.classList.add('drag-target');
     const ghost = document.createElement('div');
     ghost.className = 'drag-ghost';
     const img = new Image();
@@ -5005,15 +5068,21 @@ if (new URLSearchParams(location.search).has('selftest')) {
     const state = paletteDrag;
     paletteDrag = null;
     state.ghost.remove();
+    document.querySelector('.editor-stage')?.classList.remove('drag-target');
     try { state.button.releasePointerCapture(event.pointerId); } catch (error) { /* ignore */ }
     const upper = editorCanvas.upperCanvasEl;
     const rect = upper.getBoundingClientRect();
-    const inside = event.clientX >= rect.left && event.clientX <= rect.right
+    const stage = document.querySelector('.editor-stage');
+    const stageRect = stage ? stage.getBoundingClientRect() : null;
+    const inCanvas = event.clientX >= rect.left && event.clientX <= rect.right
       && event.clientY >= rect.top && event.clientY <= rect.bottom;
-    if (state.moved && inside) {
+    const inStage = stageRect
+      && event.clientX >= stageRect.left && event.clientX <= stageRect.right
+      && event.clientY >= stageRect.top && event.clientY <= stageRect.bottom;
+    if (state.moved && (inCanvas || inStage)) {
       addEditorIcon(state.entry, {
-        x: (event.clientX - rect.left) * (W / rect.width),
-        y: (event.clientY - rect.top) * (H / rect.height),
+        x: clamp((event.clientX - rect.left) * (W / rect.width), 0, W),
+        y: clamp((event.clientY - rect.top) * (H / rect.height), 0, H),
       });
     } else if (!state.moved) {
       addEditorIcon(state.entry, { x: W / 2, y: H / 2 });
@@ -5021,6 +5090,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   }
 
   function onEditorPaletteCancel() {
+    document.querySelector('.editor-stage')?.classList.remove('drag-target');
     if (!paletteDrag) return;
     paletteDrag.ghost.remove();
     try { paletteDrag.button.releasePointerCapture(paletteDrag.pointerId); } catch (error) { /* ignore */ }
@@ -5144,6 +5214,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   window.addEventListener('pointermove', onEditorPaletteMove, { passive: false, capture: true });
   window.addEventListener('pointerup', onEditorPaletteUp, { capture: true });
   window.addEventListener('pointercancel', onEditorPaletteCancel, { capture: true });
+  window.addEventListener('blur', onEditorPaletteCancel);
 
   const originalApplyLabel = window.applyLabel;
   if (typeof originalApplyLabel === 'function') {
