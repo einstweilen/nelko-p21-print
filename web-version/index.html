@@ -432,7 +432,7 @@
   .test-strip-close { border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); width: 30px; height: 30px; font-size: 18px; line-height: 1; cursor: pointer; }
   .test-strip-close:hover { border-color: var(--accent); color: var(--accent); }
   .test-strip-body { overflow: auto; padding: 16px; background: var(--surface-2); text-align: center; }
-  #testStripPreview { width: min(288px, 78vw); height: auto; image-rendering: pixelated; background: #fff; border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
+  #testStripPreview { width: 96px; height: auto; image-rendering: pixelated; background: #fff; border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
   .test-strip-meta { margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.5; text-align: left; }
   body.test-strip-open { overflow: hidden; }
   .calibration-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
@@ -1203,7 +1203,7 @@ const I18N = {
     'cal.testPreview': 'Teststreifen 1:1 anzeigen',
     'cal.testPreviewTitle': 'Teststreifen 1:1',
     'cal.testPreviewClose': 'Schließen',
-    'cal.testPreviewMeta': '1:1-Daten: {w} × {h} px · Vorschau skaliert dargestellt',
+    'cal.testPreviewMeta': '1:1: {w} × {h} px · Anzeige 1:1',
     'cal.step4Hint': 'Falls der Teststreifen nicht labelfüllend ausgedruckt wurde, den abgelesenen Wert des Kalibrierstreifens überprüfen, als Offset eintragen und den Teststreifen erneut drucken.',
     'cal.x': 'Offset X (Dot)',
     'cal.y': 'Offset Y (Dot)',
@@ -1493,7 +1493,7 @@ const I18N = {
     'cal.testPreview': 'Show test strip 1:1',
     'cal.testPreviewTitle': 'Test strip 1:1',
     'cal.testPreviewClose': 'Close',
-    'cal.testPreviewMeta': '1:1 data: {w} × {h} px · preview shown scaled',
+    'cal.testPreviewMeta': '1:1: {w} × {h} px · displayed 1:1',
     'cal.step4Hint': 'If the test strip was not printed across the full label, re-check the value read from the calibration strip, enter it as offset and print the test strip again.',
     'cal.x': 'Offset X (dots)',
     'cal.y': 'Offset Y (dots)',
@@ -4836,8 +4836,8 @@ if (new URLSearchParams(location.search).has('selftest')) {
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#000000';
     const fill = (x, y, w, h) => ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
-    const text = (value, x, y, size = 6, align = 'left') => {
-      ctx.font = `700 ${size}px "Helvetica Neue", Arial, sans-serif`;
+    const text = (value, x, y, size = 7, align = 'left') => {
+      ctx.font = `700 ${size}px Silkscreen, "Press Start 2P", monospace`;
       ctx.textAlign = align;
       ctx.textBaseline = 'middle';
       ctx.fillText(String(value), Math.round(x), Math.round(y));
@@ -4852,6 +4852,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       }
     };
 
+    // Edge frame, corner registration marks and edge ticks.
     fill(0, 0, W, 1); fill(0, H - 1, W, 1); fill(0, 0, 1, H); fill(W - 1, 0, 1, H);
     for (const [x, y, sx, sy] of [[3, 3, 1, 1], [W - 4, 3, -1, 1], [3, H - 4, 1, -1], [W - 4, H - 4, -1, -1]]) {
       fill(Math.min(x, x + sx * 10), Math.min(y, y + sy * 2), Math.abs(sx * 10) + 2, 2);
@@ -4860,48 +4861,65 @@ if (new URLSearchParams(location.search).has('selftest')) {
     for (let x = 8; x < W - 8; x += 8) { fill(x, 0, 3, 1); fill(x, H - 1, 3, 1); }
     for (let y = 8; y < H - 8; y += 8) { fill(0, y, 1, 3); fill(W - 1, y, 1, 3); }
 
-    text('TOP', 18, 5, 9);
-    text(`${wMm}x${hMm} mm`, 18, 15, 8);
-    text('DIRECT BLE', 18, 24, 5);
-    fill(4, 31, W - 9, 1);
+    text('TOP', 18, 5, 8);
+    text('DIRECT', 18, 15, 8);
+    fill(4, 26, W - 9, 1);
 
-    text('RES', 6, 37, 7);
+    text('RES', 6, 33, 8);
     [['2:2', 2, 6], ['3:3', 3, 31], ['4:4', 4, 56]].forEach(([label, period, x]) => {
       for (let i = 0; i < 18; i += 2 * period) {
-        for (let k = 0; k < period; k += 1) fill(x + i + k, 44, 1, 16);
+        for (let k = 0; k < period; k += 1) fill(x + i + k, 40, 1, 15);
       }
-      text(label, x, 63, 6);
+      text(label, x, 58, 8);
     });
 
-    text('GRAY 2x2', 6, 72, 7);
-    [1, 0.75, 0.5, 0.25, 0].forEach((level, k) => {
-      const bx = 6 + k * 16;
-      if (level >= 1) fill(bx, 80, 16, 24);
-      else if (level > 0) dither2(bx, 80, 16, 24, level);
-      fill(bx, 80, 16, 1); fill(bx, 103, 16, 1); fill(bx, 80, 1, 24); fill(bx + 15, 80, 1, 24);
-      text(String(Math.round(level * 100)), bx + 2, 108, 6);
+    text('GRAY 2x2', 6, 67, 8);
+    [1, 0.5, 0].forEach((level, k) => {
+      const bx = 6 + k * 26;
+      if (level >= 1) fill(bx, 75, 26, 22);
+      else if (level > 0) dither2(bx, 75, 26, 22, level);
+      fill(bx, 75, 26, 1); fill(bx, 96, 26, 1); fill(bx, 75, 1, 22); fill(bx + 25, 75, 1, 22);
+      text(String(Math.round(level * 100)), bx + 3, 101, 8);
     });
 
-    text('CHECK 2-DOT', 6, 117, 7);
-    for (let yy = 124; yy < 143; yy += 2) {
+    text('CHECK 2-DOT', 6, 110, 8);
+    for (let yy = 117; yy < 136; yy += 2) {
       for (let xx = 6; xx < W - 10; xx += 2) {
         if (((xx / 2) + (yy / 2)) % 2 === 0) fill(xx, yy, 2, 2);
       }
     }
-    text('1:1 LIMIT', 6, 149, 6);
-    for (let i = 0; i < 18; i += 2) fill(6 + i, 156, 1, 11);
-    text('1:1', 6, 170, 5);
+    text('1:1 LIMIT', 6, 142, 8);
+    for (let i = 0; i < 18; i += 2) fill(6 + i, 149, 1, 10);
+    text('1:1', 6, 163, 8);
 
-    const crossTop = 177;
-    const crossBottom = Math.max(crossTop + 12, H - 40);
-    const crossMid = Math.round((crossTop + crossBottom) / 2);
-    fill(W / 2, crossTop, 1, crossBottom - crossTop);
-    fill(7, crossMid, W - 15, 1);
-    fill(W / 2 - 2, crossMid - 2, 5, 5);
-    for (let y = crossTop; y < crossBottom; y += 8) { fill(0, y, 6, 1); fill(W - 6, y, 6, 1); }
+    // Large info block in the otherwise empty middle.
+    const short = H < 300;
+    const freeTop = short ? 168 : 174;
+    const freeBottom = H - 34;
+    const mid = Math.round((freeTop + freeBottom) / 2);
+    if (short) {
+      text(`${wMm}x${hMm}`, W / 2, mid - 10, 8, 'center');
+      text(`${W}x${H} px`, W / 2, mid, 8, 'center');
+      text(`X ${calX}  Y ${calY}`, W / 2, mid + 10, 8, 'center');
+    } else {
+      text(`${wMm}x${hMm}`, W / 2, mid - 15, 16, 'center');
+      text(`${W}x${H} px`, W / 2, mid + 3, 8, 'center');
+      text(`X ${calX}  Y ${calY}`, W / 2, mid + 16, 8, 'center');
+    }
+    for (let y = freeTop; y < freeBottom; y += 8) { fill(0, y, 6, 1); fill(W - 6, y, 6, 1); }
 
-    text('BOTTOM', 18, H - 25, 9);
-    text(`${W}x${H}`, 18, H - 14, 6);
+    text('BOTTOM', 18, H - 25, 8);
+    text(`${W}x${H}`, 18, H - 14, 8);
+
+    // Force the preview/print canvas to pure 1-bit black/white.
+    const img = ctx.getImageData(0, 0, W, H);
+    const data = img.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      const b = lum < 150 ? 0 : 255;
+      data[i] = b; data[i + 1] = b; data[i + 2] = b; data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
     return c;
   }
 
