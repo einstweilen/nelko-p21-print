@@ -426,15 +426,32 @@
   .test-strip-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 18px; }
   .test-strip-modal[hidden] { display: none; }
   .test-strip-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .55); backdrop-filter: blur(2px); }
-  .test-strip-panel { position: relative; z-index: 1; display: flex; flex-direction: column; max-width: min(420px, 92vw); max-height: 88vh; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 30px 80px rgba(15, 23, 42, .32); overflow: hidden; }
-  .test-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
-  .test-strip-head h3 { margin: 0; font-size: 14px; letter-spacing: -.01em; }
-  .test-strip-close { display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); width: 30px; height: 30px; cursor: pointer; }
+  .test-strip-panel { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(980px, 96vw); max-width: 980px; max-height: 90vh; min-height: 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 30px 80px rgba(15, 23, 42, .32); overflow: hidden; }
+  .test-strip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+  .test-strip-head h3 { margin: 0 auto 0 0; font-size: 14px; letter-spacing: -.01em; }
+  .strip-scale { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); }
+  .strip-scale button { padding: 4px 7px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font: 600 10px/1.2 var(--mono); cursor: pointer; }
+  .strip-scale button.active { background: var(--accent); color: #fff; }
+  .test-strip-close { display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); width: 30px; height: 30px; cursor: pointer; flex: none; }
   .test-strip-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
   .test-strip-close:hover { border-color: var(--accent); color: var(--accent); }
-  .test-strip-body { overflow: auto; padding: 16px; background: var(--surface-2); text-align: center; }
+  .test-strip-body { display: grid; grid-template-columns: minmax(120px, 250px) minmax(0, 1fr); gap: 24px; align-items: start; padding: 18px 20px; overflow: auto; min-height: 0; background: var(--surface-2); }
+  .test-strip-preview-column { text-align: center; }
   #testStripPreview { width: 96px; height: auto; image-rendering: pixelated; background: #fff; border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
+  .test-strip-panel[data-scale="2"] #testStripPreview { width: 192px; }
+  .test-strip-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .test-strip-legend li { display: grid; grid-template-columns: 25px 1fr; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .test-strip-legend li:last-child { border-bottom: 0; }
+  .test-strip-legend .num { width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font: 700 10px/1 var(--mono); }
+  .test-strip-legend strong { display: block; margin-bottom: 3px; font: 700 10px/1.4 var(--mono); letter-spacing: .03em; text-transform: uppercase; }
+  .test-strip-legend p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
   .test-strip-meta { margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.5; text-align: left; }
+  @media (max-width: 720px) {
+    .test-strip-body { grid-template-columns: 1fr; gap: 16px; padding: 14px; }
+    .test-strip-preview-column { padding-top: 4px; }
+    .test-strip-panel[data-scale="2"] #testStripPreview { width: min(192px, 64vw); }
+    .test-strip-legend strong { font-size: 9.5px; }
+  }
   body.test-strip-open { overflow: hidden; }
   .calibration-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
   .calibration-row label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -948,14 +965,29 @@
 
   <div id="testStripModal" class="test-strip-modal" hidden>
     <div class="test-strip-backdrop" data-teststrip-close></div>
-    <div class="test-strip-panel" role="dialog" aria-modal="true" aria-labelledby="testStripTitle">
+    <div class="test-strip-panel" id="testStripPanel" data-scale="2" role="dialog" aria-modal="true" aria-labelledby="testStripTitle">
       <div class="test-strip-head">
-        <h3 id="testStripTitle" data-i18n="cal.testPreviewTitle">Teststreifen 1:1</h3>
+        <h3 id="testStripTitle" data-i18n="cal.testPreviewTitle">Teststreifen</h3>
+        <div class="strip-scale" role="group" aria-label="Anzeigegröße">
+          <button type="button" data-strip-scale="1">1:1</button>
+          <button type="button" data-strip-scale="2" class="active">2×</button>
+        </div>
         <button type="button" class="test-strip-close" id="testStripClose" data-i18n-aria-label="cal.testPreviewClose" aria-label="Schließen">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
-      <div class="test-strip-body"><canvas id="testStripPreview" width="96" height="400"></canvas></div>
+      <div class="test-strip-body">
+        <div class="test-strip-preview-column"><canvas id="testStripPreview" width="96" height="400"></canvas></div>
+        <ol class="test-strip-legend">
+          <li><span class="num">1</span><div><strong data-i18n="cal.legend1Title">TOP / DIRECT</strong><p data-i18n="cal.legend1Text">Außenrahmen, Ecken und obere Kante. Fehlt oben etwas, ist Y zu klein; fehlt links/rechts etwas, stimmt X nicht. DIRECT bedeutet: direkter BLE-Druck, keine NFC-Medienprüfung.</p></div></li>
+          <li><span class="num">2</span><div><strong data-i18n="cal.legend2Title">RES 2:2 / 3:3 / 4:4</strong><p data-i18n="cal.legend2Text">Auflösungsleiter. Die Linienpaare sollten getrennt sichtbar sein; 2:2 ist am kritischsten, 4:4 am robustesten.</p></div></li>
+          <li><span class="num">3</span><div><strong data-i18n="cal.legend3Title">GRAY 2×2</strong><p data-i18n="cal.legend3Text">Graukeil mit 100/50/0 %. Das 50-%-Feld muss als gleichmäßiges 2×2-Raster erscheinen. Lücken oder Flecken deuten auf Dot-Gain, Temperatur oder Papier hin.</p></div></li>
+          <li><span class="num">4</span><div><strong data-i18n="cal.legend4Title">CHECK 2-DOT</strong><p data-i18n="cal.legend4Text">Gleichmäßiges 2-Dot-Checkerfeld. Prüft, ob benachbarte Punkte ohne Lücken oder Verlauf drucken.</p></div></li>
+          <li><span class="num">5</span><div><strong data-i18n="cal.legend5Title">1:1 LIMIT</strong><p data-i18n="cal.legend5Text">Bewusst an der physikalischen Grenze. Dass feine 1:1-Linien verschmelzen, ist bei 203 dpi normal und kein Fehler.</p></div></li>
+          <li><span class="num">6</span><div><strong data-i18n="cal.legend6Title">FORMAT + OFFSET</strong><p data-i18n="cal.legend6Text">Zeigt das eingestellte Format, die Pixelmaße und die aktuellen X/Y-Werte, mit denen der Teststreifen gedruckt wird.</p></div></li>
+          <li><span class="num">7</span><div><strong data-i18n="cal.legend7Title">BOTTOM / LINEAL</strong><p data-i18n="cal.legend7Text">Unterer Rand und Seitenlineal. Prüft, ob das Label unten vollständig gefüllt ist und die Kantenlage stimmt.</p></div></li>
+        </ol>
+      </div>
       <p id="testStripMeta" class="test-strip-meta"></p>
     </div>
   </div>
@@ -1204,10 +1236,24 @@ const I18N = {
     'cal.step4Text': 'Der Teststreifen dient zur Überprüfung der Offset-Werte und der Druckqualität. Er wird direkt über BLE gedruckt; eine NFC-Erkennung des Originalpapiers ist dafür nicht erforderlich.',
     'cal.testPrint': 'Teststreifen drucken',
     'cal.testPreview': 'Teststreifen 1:1 anzeigen',
-    'cal.testPreviewTitle': 'Teststreifen 1:1',
+    'cal.testPreviewTitle': 'Teststreifen',
     'cal.testPreviewClose': 'Schließen',
-    'cal.testPreviewMeta': '1:1: {w} × {h} px · Anzeige 1:1',
+    'cal.testPreviewMeta': '1:1-Daten: {w} × {h} px · Anzeige {scale}×',
     'cal.step4Hint': 'Falls der Teststreifen nicht labelfüllend ausgedruckt wurde, den abgelesenen Wert des Kalibrierstreifens überprüfen, als Offset eintragen und den Teststreifen erneut drucken.',
+    'cal.legend1Title': 'TOP / DIRECT',
+    'cal.legend1Text': 'Außenrahmen, Ecken und obere Kante. Fehlt oben etwas, ist Y zu klein; fehlt links/rechts etwas, stimmt X nicht. DIRECT bedeutet: direkter BLE-Druck, keine NFC-Medienprüfung.',
+    'cal.legend2Title': 'RES 2:2 / 3:3 / 4:4',
+    'cal.legend2Text': 'Auflösungsleiter. Die Linienpaare sollten getrennt sichtbar sein; 2:2 ist am kritischsten, 4:4 am robustesten.',
+    'cal.legend3Title': 'GRAY 2×2',
+    'cal.legend3Text': 'Graukeil mit 100/50/0 %. Das 50-%-Feld muss als gleichmäßiges 2×2-Raster erscheinen. Lücken oder Flecken deuten auf Dot-Gain, Temperatur oder Papier hin.',
+    'cal.legend4Title': 'CHECK 2-DOT',
+    'cal.legend4Text': 'Gleichmäßiges 2-Dot-Checkerfeld. Prüft, ob benachbarte Punkte ohne Lücken oder Verlauf drucken.',
+    'cal.legend5Title': '1:1 LIMIT',
+    'cal.legend5Text': 'Bewusst an der physikalischen Grenze. Dass feine 1:1-Linien verschmelzen, ist bei 203 dpi normal und kein Fehler.',
+    'cal.legend6Title': 'FORMAT + OFFSET',
+    'cal.legend6Text': 'Zeigt das eingestellte Format, die Pixelmaße und die aktuellen X/Y-Werte, mit denen der Teststreifen gedruckt wird.',
+    'cal.legend7Title': 'BOTTOM / LINEAL',
+    'cal.legend7Text': 'Unterer Rand und Seitenlineal. Prüft, ob das Label unten vollständig gefüllt ist und die Kantenlage stimmt.',
     'cal.x': 'Offset X (Dot)',
     'cal.y': 'Offset Y (Dot)',
     'cal.print': 'Kalibrierstreifen drucken',
@@ -1494,10 +1540,24 @@ const I18N = {
     'cal.step4Text': 'The test strip verifies the offset values and the print quality. It is printed directly over BLE; NFC recognition of original media is not required.',
     'cal.testPrint': 'Print test strip',
     'cal.testPreview': 'Show test strip 1:1',
-    'cal.testPreviewTitle': 'Test strip 1:1',
+    'cal.testPreviewTitle': 'Test strip',
     'cal.testPreviewClose': 'Close',
-    'cal.testPreviewMeta': '1:1: {w} × {h} px · displayed 1:1',
+    'cal.testPreviewMeta': '1:1 data: {w} × {h} px · display {scale}×',
     'cal.step4Hint': 'If the test strip was not printed across the full label, re-check the value read from the calibration strip, enter it as offset and print the test strip again.',
+    'cal.legend1Title': 'TOP / DIRECT',
+    'cal.legend1Text': 'Outer frame, corners and top edge. Missing ink at the top means Y is too small; missing on the left/right means X is off. DIRECT means direct BLE printing without an NFC media check.',
+    'cal.legend2Title': 'RES 2:2 / 3:3 / 4:4',
+    'cal.legend2Text': 'Resolution ladder. The line pairs should remain separated; 2:2 is the most critical, 4:4 the most robust.',
+    'cal.legend3Title': 'GRAY 2×2',
+    'cal.legend3Text': 'Gray wedge with 100/50/0 %. The 50% field should appear as a uniform 2×2 dither. Gaps or blotches indicate dot gain, temperature or media issues.',
+    'cal.legend4Title': 'CHECK 2-DOT',
+    'cal.legend4Text': 'Uniform 2-dot checker field. Checks whether adjacent dots print without gaps or gradients.',
+    'cal.legend5Title': '1:1 LIMIT',
+    'cal.legend5Text': 'Intentionally at the physical limit. Fine 1:1 lines merging at 203 dpi is normal and not a failure.',
+    'cal.legend6Title': 'FORMAT + OFFSET',
+    'cal.legend6Text': 'Shows the configured format, pixel dimensions and the current X/Y values used to print the strip.',
+    'cal.legend7Title': 'BOTTOM / RULER',
+    'cal.legend7Text': 'Bottom edge and side ruler. Checks whether the label is filled to the bottom and the edge position is correct.',
     'cal.x': 'Offset X (dots)',
     'cal.y': 'Offset Y (dots)',
     'cal.print': 'Print calibration strip',
@@ -5068,15 +5128,30 @@ if (new URLSearchParams(location.search).has('selftest')) {
     }
   }
 
+  let testStripScale = 2;
+  let testStripDims = { w: 96, h: 320 };
+
+  function setTestStripScale(scale) {
+    testStripScale = scale;
+    $('testStripPanel').dataset.scale = String(scale);
+    document.querySelectorAll('[data-strip-scale]').forEach((button) => {
+      button.classList.toggle('active', Number(button.dataset.stripScale) === scale);
+    });
+    $('testStripMeta').textContent = t('cal.testPreviewMeta', {
+      w: testStripDims.w, h: testStripDims.h, scale,
+    });
+  }
+
   function openTestStripPreview() {
     const test = buildTestStrip();
+    testStripDims = { w: test.width, h: test.height };
     const preview = $('testStripPreview');
     preview.width = test.width;
     preview.height = test.height;
     const ctx = preview.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(test, 0, 0);
-    $('testStripMeta').textContent = t('cal.testPreviewMeta', { w: test.width, h: test.height });
+    setTestStripScale(testStripScale);
     $('testStripModal').hidden = false;
     document.body.classList.add('test-strip-open');
     $('testStripClose').focus();
@@ -5418,6 +5493,9 @@ if (new URLSearchParams(location.search).has('selftest')) {
   $('calTestPrint').addEventListener('click', printTestStrip);
   $('calTestPreview').addEventListener('click', openTestStripPreview);
   $('testStripClose').addEventListener('click', closeTestStripPreview);
+  document.querySelectorAll('[data-strip-scale]').forEach((button) => {
+    button.addEventListener('click', () => setTestStripScale(Number(button.dataset.stripScale)));
+  });
   document.querySelectorAll('[data-teststrip-close]').forEach((el) => el.addEventListener('click', closeTestStripPreview));
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !$('testStripModal').hidden) {
