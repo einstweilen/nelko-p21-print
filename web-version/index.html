@@ -1350,6 +1350,7 @@ const I18N = {
     'log.sending': 'Sende {total} Byte in {count} Blöcken à {chunk} Byte …',
     'log.sent': 'Druckauftrag gesendet. Das Etikett sollte jetzt gedruckt werden.',
     'log.testStripDirect': 'Teststreifen: direkter BLE-Druck ohne NFC-Medienprüfung.',
+    'log.clipartLoadError': 'Clipart konnte nicht geladen werden: {file}',
     'log.sendError': 'Senden fehlgeschlagen: {error}',
     'log.sendTip': 'Tipp: Chunk-Größe reduzieren (z. B. 20) und erneut versuchen.',
     'error.ff02': 'ff02 ist nicht beschreibbar',
@@ -1654,6 +1655,7 @@ const I18N = {
     'log.sending': 'Sending {total} bytes in {count} chunks of {chunk} bytes …',
     'log.sent': 'Print job sent. The label should print now.',
     'log.testStripDirect': 'Test strip: direct BLE print without NFC media check.',
+    'log.clipartLoadError': 'Could not load clipart: {file}',
     'log.sendError': 'Sending failed: {error}',
     'log.sendTip': 'Tip: reduce the chunk size (e.g. 20) and try again.',
     'error.ff02': 'ff02 is not writable',
@@ -3901,12 +3903,24 @@ if (new URLSearchParams(location.search).has('selftest')) {
   }
 
   function addEditorIcon(entry, point) {
-    fabric.Image.fromURL('clipart/' + entry.f, (img) => {
-      img.set({
-        left: point.x,
-        top: point.y,
+    const px = Number.isFinite(point && point.x) ? point.x : W / 2;
+    const py = Number.isFinite(point && point.y) ? point.y : H / 2;
+    const button = Array.from(document.querySelectorAll('#editorClipartGrid .clipart-item'))
+      .find((item) => item.dataset.file === entry.f);
+    const thumbnail = button ? button.querySelector('img') : null;
+
+    const place = (sourceImage) => {
+      if (!sourceImage || !sourceImage.naturalWidth || !sourceImage.naturalHeight) {
+        log(t('log.clipartLoadError', { file: entry.f }), 'err');
+        return;
+      }
+      const img = new fabric.Image(sourceImage, {
+        left: px,
+        top: py,
         originX: 'center',
         originY: 'center',
+        visible: true,
+        opacity: 1,
         objectCaching: false,
         noScaleCache: true,
         lockScalingX: true,
@@ -3918,12 +3932,24 @@ if (new URLSearchParams(location.search).has('selftest')) {
       });
       applyIconScale(img, iconPrintScale);
       editorCanvas.add(img);
+      editorCanvas.bringToFront(img);
       editorCanvas.setActiveObject(img);
-      editorCanvas.renderAll();
+      editorCanvas.requestRenderAll();
       syncEditorSelection();
       scheduleExport();
       renderEditorStickers();
-    }, { crossOrigin: 'anonymous' });
+    };
+
+    // Reuse the already loaded thumbnail. Fabric's own file:/// image loader can
+    // otherwise produce a zero-sized image that appears in the sticker list only.
+    if (thumbnail && thumbnail.complete && thumbnail.naturalWidth) {
+      place(thumbnail);
+      return;
+    }
+    const loader = new Image();
+    loader.onload = () => place(loader);
+    loader.onerror = () => log(t('log.clipartLoadError', { file: entry.f }), 'err');
+    loader.src = 'clipart/' + entry.f;
   }
 
   function editorIcons() {
@@ -5391,9 +5417,15 @@ if (new URLSearchParams(location.search).has('selftest')) {
       && event.clientX >= stageRect.left && event.clientX <= stageRect.right
       && event.clientY >= stageRect.top && event.clientY <= stageRect.bottom;
     if (state.moved && (inCanvas || inStage)) {
+      const x = rect.width > 0
+        ? clamp((event.clientX - rect.left) * (W / rect.width), 0, W)
+        : W / 2;
+      const y = rect.height > 0
+        ? clamp((event.clientY - rect.top) * (H / rect.height), 0, H)
+        : H / 2;
       addEditorIcon(state.entry, {
-        x: clamp((event.clientX - rect.left) * (W / rect.width), 0, W),
-        y: clamp((event.clientY - rect.top) * (H / rect.height), 0, H),
+        x: Number.isFinite(x) ? x : W / 2,
+        y: Number.isFinite(y) ? y : H / 2,
       });
     } else if (!state.moved) {
       addEditorIcon(state.entry, { x: W / 2, y: H / 2 });
