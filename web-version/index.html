@@ -429,7 +429,8 @@
   .test-strip-panel { position: relative; z-index: 1; display: flex; flex-direction: column; max-width: min(420px, 92vw); max-height: 88vh; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 30px 80px rgba(15, 23, 42, .32); overflow: hidden; }
   .test-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
   .test-strip-head h3 { margin: 0; font-size: 14px; letter-spacing: -.01em; }
-  .test-strip-close { border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); width: 30px; height: 30px; font-size: 18px; line-height: 1; cursor: pointer; }
+  .test-strip-close { display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); width: 30px; height: 30px; cursor: pointer; }
+  .test-strip-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
   .test-strip-close:hover { border-color: var(--accent); color: var(--accent); }
   .test-strip-body { overflow: auto; padding: 16px; background: var(--surface-2); text-align: center; }
   #testStripPreview { width: 96px; height: auto; image-rendering: pixelated; background: #fff; border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
@@ -950,7 +951,9 @@
     <div class="test-strip-panel" role="dialog" aria-modal="true" aria-labelledby="testStripTitle">
       <div class="test-strip-head">
         <h3 id="testStripTitle" data-i18n="cal.testPreviewTitle">Teststreifen 1:1</h3>
-        <button type="button" class="test-strip-close" id="testStripClose" data-i18n-aria-label="cal.testPreviewClose" aria-label="Schließen">×</button>
+        <button type="button" class="test-strip-close" id="testStripClose" data-i18n-aria-label="cal.testPreviewClose" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
       </div>
       <div class="test-strip-body"><canvas id="testStripPreview" width="96" height="400"></canvas></div>
       <p id="testStripMeta" class="test-strip-meta"></p>
