@@ -4857,9 +4857,10 @@ if (new URLSearchParams(location.search).has('selftest')) {
 
     // Edge frame, corner registration marks and edge ticks.
     fill(0, 0, W, 1); fill(0, H - 1, W, 1); fill(0, 0, 1, H); fill(W - 1, 0, 1, H);
-    for (const [x, y, sx, sy] of [[3, 3, 1, 1], [W - 4, 3, -1, 1], [3, H - 4, 1, -1], [W - 4, H - 4, -1, -1]]) {
-      // Horizontal and vertical bars meet exactly at the corner (x, y).
-      fill(Math.min(x, x + sx * 10), Math.min(y, y + sy * 2), Math.abs(sx * 10) + 2, 2);
+    for (const [x, y, sx, sy] of [[3, 3, 1, 1], [W - 5, 3, -1, 1], [3, H - 5, 1, -1], [W - 5, H - 5, -1, -1]]) {
+      // 2 px bar thickness, 2 px gap to the outer frame on every side.
+      // Both bars meet exactly at the corner pixel (x, y).
+      fill(Math.min(x, x + sx * 10), y, Math.abs(sx * 10) + 2, 2);
       fill(x, Math.min(y, y + sy * 10), 2, Math.abs(sy * 10) + 2);
     }
     for (let x = 8; x < W - 8; x += 8) { fill(x, 0, 3, 1); fill(x, H - 1, 3, 1); }
