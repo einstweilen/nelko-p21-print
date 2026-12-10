@@ -422,6 +422,19 @@
   .cal-step p { margin: 0 0 7px; color: var(--muted); font-size: 13px; line-height: 1.55; }
   .cal-step .hint { margin: 4px 0 0; }
   .cal-step .calibration-row { margin-top: 10px; }
+  .cal-test-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .test-strip-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 18px; }
+  .test-strip-modal[hidden] { display: none; }
+  .test-strip-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .55); backdrop-filter: blur(2px); }
+  .test-strip-panel { position: relative; z-index: 1; display: flex; flex-direction: column; max-width: min(420px, 92vw); max-height: 88vh; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 30px 80px rgba(15, 23, 42, .32); overflow: hidden; }
+  .test-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+  .test-strip-head h3 { margin: 0; font-size: 14px; letter-spacing: -.01em; }
+  .test-strip-close { border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); width: 30px; height: 30px; font-size: 18px; line-height: 1; cursor: pointer; }
+  .test-strip-close:hover { border-color: var(--accent); color: var(--accent); }
+  .test-strip-body { overflow: auto; padding: 16px; background: var(--surface-2); text-align: center; }
+  #testStripPreview { width: min(288px, 78vw); height: auto; image-rendering: pixelated; background: #fff; border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
+  .test-strip-meta { margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.5; text-align: left; }
+  body.test-strip-open { overflow: hidden; }
   .calibration-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
   .calibration-row label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .calibration-row input { width: 92px; }
@@ -915,7 +928,10 @@
         <div class="cal-step">
           <div class="cal-step-head"><span class="cal-step-num">4</span><strong data-i18n="cal.step4Title">Überprüfung der Einstellung</strong></div>
           <p data-i18n="cal.step4Text">Der Teststreifen dient zur Überprüfung der Offset-Werte und der Druckqualität.</p>
-          <button type="button" id="calTestPrint" data-i18n="cal.testPrint">Teststreifen drucken</button>
+          <div class="cal-test-actions">
+            <button type="button" id="calTestPrint" data-i18n="cal.testPrint">Teststreifen drucken</button>
+            <button type="button" id="calTestPreview" data-i18n="cal.testPreview">Teststreifen 1:1 anzeigen</button>
+          </div>
           <p class="hint" data-i18n="cal.step4Hint">Falls der Teststreifen nicht labelfüllend ausgedruckt wurde, den abgelesenen Wert des Kalibrierstreifens überprüfen, als Offset eintragen und den Teststreifen erneut drucken.</p>
         </div>
       </div>
@@ -928,6 +944,18 @@
       <div class="details-body"><pre id="log"></pre></div>
     </details>
   </section>
+
+  <div id="testStripModal" class="test-strip-modal" hidden>
+    <div class="test-strip-backdrop" data-teststrip-close></div>
+    <div class="test-strip-panel" role="dialog" aria-modal="true" aria-labelledby="testStripTitle">
+      <div class="test-strip-head">
+        <h3 id="testStripTitle" data-i18n="cal.testPreviewTitle">Teststreifen 1:1</h3>
+        <button type="button" class="test-strip-close" id="testStripClose" data-i18n-aria-label="cal.testPreviewClose" aria-label="Schließen">×</button>
+      </div>
+      <div class="test-strip-body"><canvas id="testStripPreview" width="96" height="400"></canvas></div>
+      <p id="testStripMeta" class="test-strip-meta"></p>
+    </div>
+  </div>
 
   <footer>
     <p data-i18n="footer">
@@ -1172,6 +1200,10 @@ const I18N = {
     'cal.step4Title': 'Überprüfung der Einstellung',
     'cal.step4Text': 'Der Teststreifen dient zur Überprüfung der Offset-Werte und der Druckqualität. Er wird direkt über BLE gedruckt; eine NFC-Erkennung des Originalpapiers ist dafür nicht erforderlich.',
     'cal.testPrint': 'Teststreifen drucken',
+    'cal.testPreview': 'Teststreifen 1:1 anzeigen',
+    'cal.testPreviewTitle': 'Teststreifen 1:1',
+    'cal.testPreviewClose': 'Schließen',
+    'cal.testPreviewMeta': '1:1-Daten: {w} × {h} px · Vorschau skaliert dargestellt',
     'cal.step4Hint': 'Falls der Teststreifen nicht labelfüllend ausgedruckt wurde, den abgelesenen Wert des Kalibrierstreifens überprüfen, als Offset eintragen und den Teststreifen erneut drucken.',
     'cal.x': 'Offset X (Dot)',
     'cal.y': 'Offset Y (Dot)',
@@ -1458,6 +1490,10 @@ const I18N = {
     'cal.step4Title': 'Verify the setting',
     'cal.step4Text': 'The test strip verifies the offset values and the print quality. It is printed directly over BLE; NFC recognition of original media is not required.',
     'cal.testPrint': 'Print test strip',
+    'cal.testPreview': 'Show test strip 1:1',
+    'cal.testPreviewTitle': 'Test strip 1:1',
+    'cal.testPreviewClose': 'Close',
+    'cal.testPreviewMeta': '1:1 data: {w} × {h} px · preview shown scaled',
     'cal.step4Hint': 'If the test strip was not printed across the full label, re-check the value read from the calibration strip, enter it as offset and print the test strip again.',
     'cal.x': 'Offset X (dots)',
     'cal.y': 'Offset Y (dots)',
@@ -5007,6 +5043,25 @@ if (new URLSearchParams(location.search).has('selftest')) {
     }
   }
 
+  function openTestStripPreview() {
+    const test = buildTestStrip();
+    const preview = $('testStripPreview');
+    preview.width = test.width;
+    preview.height = test.height;
+    const ctx = preview.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(test, 0, 0);
+    $('testStripMeta').textContent = t('cal.testPreviewMeta', { w: test.width, h: test.height });
+    $('testStripModal').hidden = false;
+    document.body.classList.add('test-strip-open');
+    $('testStripClose').focus();
+  }
+
+  function closeTestStripPreview() {
+    $('testStripModal').hidden = true;
+    document.body.classList.remove('test-strip-open');
+  }
+
   async function printTestStrip() {
     if (!writeChar || !device?.gatt?.connected) {
       log(t('log.noConnection'), 'err');
@@ -5336,6 +5391,15 @@ if (new URLSearchParams(location.search).has('selftest')) {
   $('calReset').addEventListener('click', resetCalibration);
   $('calPrint').addEventListener('click', printCalibration);
   $('calTestPrint').addEventListener('click', printTestStrip);
+  $('calTestPreview').addEventListener('click', openTestStripPreview);
+  $('testStripClose').addEventListener('click', closeTestStripPreview);
+  document.querySelectorAll('[data-teststrip-close]').forEach((el) => el.addEventListener('click', closeTestStripPreview));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('testStripModal').hidden) {
+      event.preventDefault();
+      closeTestStripPreview();
+    }
+  });
   $('editorCategory').addEventListener('change', renderEditorClipartGrid);
   $('editorIconScale').addEventListener('change', (event) => {
     iconPrintScale = clamp(parseInt(event.target.value, 10) || 2, 1, 4);
