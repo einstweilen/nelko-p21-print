@@ -1170,7 +1170,7 @@ const I18N = {
     'cal.step3Title': 'Offset ablesen',
     'cal.step3Text': 'Der Kalibrierstreifen wurde ohne Offset-Korrektur gedruckt.<br>Bei TOP den ersten sichtbaren Skalenwert ablesen und unter „Offset Y (Dot)“ eintragen.',
     'cal.step4Title': 'Überprüfung der Einstellung',
-    'cal.step4Text': 'Der Teststreifen dient zur Überprüfung der Offset-Werte und der Druckqualität.',
+    'cal.step4Text': 'Der Teststreifen dient zur Überprüfung der Offset-Werte und der Druckqualität. Er wird direkt über BLE gedruckt; eine NFC-Erkennung des Originalpapiers ist dafür nicht erforderlich.',
     'cal.testPrint': 'Teststreifen drucken',
     'cal.step4Hint': 'Falls der Teststreifen nicht labelfüllend ausgedruckt wurde, den abgelesenen Wert des Kalibrierstreifens überprüfen, als Offset eintragen und den Teststreifen erneut drucken.',
     'cal.x': 'Offset X (Dot)',
@@ -1268,6 +1268,7 @@ const I18N = {
     'log.notifyInactive': 'Warnung: Benachrichtigungen nicht aktiv – Druckerstatus unbekannt.',
     'log.sending': 'Sende {total} Byte in {count} Blöcken à {chunk} Byte …',
     'log.sent': 'Druckauftrag gesendet. Das Etikett sollte jetzt gedruckt werden.',
+    'log.testStripDirect': 'Teststreifen: direkter BLE-Druck ohne NFC-Medienprüfung.',
     'log.sendError': 'Senden fehlgeschlagen: {error}',
     'log.sendTip': 'Tipp: Chunk-Größe reduzieren (z. B. 20) und erneut versuchen.',
     'error.ff02': 'ff02 ist nicht beschreibbar',
@@ -1455,7 +1456,7 @@ const I18N = {
     'cal.step3Title': 'Read offset',
     'cal.step3Text': 'The calibration strip was printed without offset correction.<br>At TOP, read the first visible scale value and enter it under “Offset Y (Dot)”.',
     'cal.step4Title': 'Verify the setting',
-    'cal.step4Text': 'The test strip verifies the offset values and the print quality.',
+    'cal.step4Text': 'The test strip verifies the offset values and the print quality. It is printed directly over BLE; NFC recognition of original media is not required.',
     'cal.testPrint': 'Print test strip',
     'cal.step4Hint': 'If the test strip was not printed across the full label, re-check the value read from the calibration strip, enter it as offset and print the test strip again.',
     'cal.x': 'Offset X (dots)',
@@ -1553,6 +1554,7 @@ const I18N = {
     'log.notifyInactive': 'Warning: notifications inactive – printer status unknown.',
     'log.sending': 'Sending {total} bytes in {count} chunks of {chunk} bytes …',
     'log.sent': 'Print job sent. The label should print now.',
+    'log.testStripDirect': 'Test strip: direct BLE print without NFC media check.',
     'log.sendError': 'Sending failed: {error}',
     'log.sendTip': 'Tip: reduce the chunk size (e.g. 20) and try again.',
     'error.ff02': 'ff02 is not writable',
@@ -4804,57 +4806,58 @@ if (new URLSearchParams(location.search).has('selftest')) {
       ctx.textBaseline = 'middle';
       ctx.fillText(String(value), Math.round(x), Math.round(y));
     };
+    const dither2 = (bx, y, w, h, level) => {
+      const cells = [[0, 0], [1, 0], [0, 1], [1, 1]];
+      const count = Math.round(level * 4);
+      for (let yy = y; yy < y + h; yy += 2) {
+        for (let xx = bx; xx < bx + w; xx += 2) {
+          for (let k = 0; k < count; k += 1) fill(xx + cells[k][0], yy + cells[k][1], 1, 1);
+        }
+      }
+    };
 
-    // Outer 1-dot frame: verifies the extreme label edges.
     fill(0, 0, W, 1); fill(0, H - 1, W, 1); fill(0, 0, 1, H); fill(W - 1, 0, 1, H);
-    // Corner registration Ls.
     for (const [x, y, sx, sy] of [[3, 3, 1, 1], [W - 4, 3, -1, 1], [3, H - 4, 1, -1], [W - 4, H - 4, -1, -1]]) {
       fill(Math.min(x, x + sx * 10), Math.min(y, y + sy * 2), Math.abs(sx * 10) + 2, 2);
       fill(Math.min(x, x + sx * 2), Math.min(y, y + sy * 10), 2, Math.abs(sy * 10) + 2);
     }
-    // Edge ticks (placement / resolution).
     for (let x = 8; x < W - 8; x += 8) { fill(x, 0, 3, 1); fill(x, H - 1, 3, 1); }
     for (let y = 8; y < H - 8; y += 8) { fill(0, y, 1, 3); fill(W - 1, y, 1, 3); }
 
     text('TOP', 18, 5, 9);
-    text(`${wMm}x${hMm} mm`, 18, 15, 6);
-    fill(4, 25, W - 9, 1);
+    text(`${wMm}x${hMm} mm`, 18, 15, 8);
+    text('DIRECT BLE', 18, 24, 5);
+    fill(4, 31, W - 9, 1);
 
-    // Resolution: 1:1 / 2:2 / 3:3 plus 1-dot checker and line pairs.
-    text('RES 203', 6, 33, 6);
-    [['1:1', 1, 6], ['2:2', 2, 31], ['3:3', 3, 56]].forEach(([label, p, x]) => {
-      for (let i = 0; i < 18; i += 2 * p) {
-        for (let k = 0; k < p; k += 1) fill(x + i + k, 42, 1, 17);
+    text('RES', 6, 37, 7);
+    [['2:2', 2, 6], ['3:3', 3, 31], ['4:4', 4, 56]].forEach(([label, period, x]) => {
+      for (let i = 0; i < 18; i += 2 * period) {
+        for (let k = 0; k < period; k += 1) fill(x + i + k, 44, 1, 16);
       }
-      text(label, x, 61, 5);
+      text(label, x, 63, 6);
     });
-    text('GRAY', 6, 71, 6);
+
+    text('GRAY 2x2', 6, 72, 7);
     [1, 0.75, 0.5, 0.25, 0].forEach((level, k) => {
       const bx = 6 + k * 16;
-      if (level >= 1) {
-        fill(bx, 78, 16, 25);
-      } else if (level > 0) {
-        for (let yy = 78; yy < 103; yy += 1) {
-          for (let xx = bx; xx < bx + 16; xx += 1) {
-            if ((xx % 2) + (yy % 2) < level * 4) fill(xx, yy, 1, 1);
-          }
-        }
-      }
-      fill(bx, 78, 16, 1); fill(bx, 102, 16, 1); fill(bx, 78, 1, 25); fill(bx + 15, 78, 1, 25);
-      text(String(Math.round(level * 100)), bx + 2, 108, 5);
+      if (level >= 1) fill(bx, 80, 16, 24);
+      else if (level > 0) dither2(bx, 80, 16, 24, level);
+      fill(bx, 80, 16, 1); fill(bx, 103, 16, 1); fill(bx, 80, 1, 24); fill(bx + 15, 80, 1, 24);
+      text(String(Math.round(level * 100)), bx + 2, 108, 6);
     });
-    text('CHECK 1-BIT', 6, 117, 6);
-    for (let yy = 124; yy < 143; yy += 1) {
-      for (let xx = 6; xx < W - 10; xx += 1) {
-        if ((xx + yy) % 2 === 0) fill(xx, yy, 1, 1);
+
+    text('CHECK 2-DOT', 6, 117, 7);
+    for (let yy = 124; yy < 143; yy += 2) {
+      for (let xx = 6; xx < W - 10; xx += 2) {
+        if (((xx / 2) + (yy / 2)) % 2 === 0) fill(xx, yy, 2, 2);
       }
     }
-    for (let i = 0; i < 18; i += 2) fill(6 + i, 149, 1, 12);
-    text('1:1', 6, 164, 5);
+    text('1:1 LIMIT', 6, 149, 6);
+    for (let i = 0; i < 18; i += 2) fill(6 + i, 156, 1, 11);
+    text('1:1', 6, 170, 5);
 
-    // Adaptive middle: center cross and side ruler use the remaining height.
-    const crossTop = 172;
-    const crossBottom = Math.max(crossTop + 12, H - 39);
+    const crossTop = 177;
+    const crossBottom = Math.max(crossTop + 12, H - 40);
     const crossMid = Math.round((crossTop + crossBottom) / 2);
     fill(W / 2, crossTop, 1, crossBottom - crossTop);
     fill(7, crossMid, W - 15, 1);
@@ -5016,6 +5019,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
       printBytes = threshold(shifted);
       printW = 96;
       printH = shifted.height;
+      log(t('log.testStripDirect'), 'ok');
       await sendJob();
     } catch (error) {
       log(error.message, 'err');
