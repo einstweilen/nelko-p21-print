@@ -413,6 +413,15 @@
   .status-grid .k { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
   .status-grid .v { font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
   .print-row { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
+  .cal-intro { margin: 0 0 12px; color: var(--text); font-size: 13.5px; line-height: 1.6; }
+  .cal-step { border-top: 1px solid var(--line); padding: 14px 0 16px; }
+  .cal-step:last-child { padding-bottom: 0; }
+  .cal-step-head { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+  .cal-step-num { width: 23px; height: 23px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex: none; }
+  .cal-step-head strong { font-size: 13px; letter-spacing: -.01em; }
+  .cal-step p { margin: 0 0 7px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .cal-step .hint { margin: 4px 0 0; }
+  .cal-step .calibration-row { margin-top: 10px; }
   .calibration-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
   .calibration-row label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .calibration-row input { width: 92px; }
@@ -876,18 +885,39 @@
     <details class="section-collapse" id="kalibrierung">
       <summary><h2 data-i18n="cal.title">5 · Kalibrierung (optional)</h2></summary>
       <div class="details-body">
-        <p class="hint" data-i18n="cal.hint">Kalibrierstreifen ohne Gap drucken, erste sichtbare Zahl ablesen und als Y eintragen. Y = weiße Gap-Zeilen oben; X = seitlicher Versatz.</p>
-        <div class="calibration-row">
-          <label><span data-i18n="cal.x">Offset X (Dot)</span>
-            <input id="calX" type="number" min="-48" max="48" step="1" value="0">
-          </label>
-          <label><span data-i18n="cal.y">Offset Y (Dot)</span>
-            <input id="calY" type="number" min="0" max="48" step="1" value="16">
-          </label>
-          <button type="button" id="calPrint" data-i18n="cal.print">Kalibrierstreifen drucken</button>
-          <button type="button" id="calReset" data-i18n="cal.reset">Zurücksetzen</button>
+        <p class="cal-intro" data-i18n="cal.intro">Der Kalibrierstreifen ermöglicht die Bestimmung eines eventuellen Offsets, um die Druckfläche des Labels optimal auszunutzen.</p>
+
+        <div class="cal-step">
+          <div class="cal-step-head"><span class="cal-step-num">1</span><strong data-i18n="cal.step1Title">Etikettenformat prüfen</strong></div>
+          <p data-i18n="cal.step1Text">Prüfen, ob unter „2 · Etikett“ das aktuell eingelegte Etikettenformat angezeigt wird.</p>
+          <p id="calSizeHint" class="hint"></p>
         </div>
-        <p id="calSizeHint" class="hint"></p>
+
+        <div class="cal-step">
+          <div class="cal-step-head"><span class="cal-step-num">2</span><strong data-i18n="cal.step2Title">Kalibrierstreifen drucken</strong></div>
+          <button type="button" id="calPrint" data-i18n="cal.print">Kalibrierstreifen drucken</button>
+        </div>
+
+        <div class="cal-step">
+          <div class="cal-step-head"><span class="cal-step-num">3</span><strong data-i18n="cal.step3Title">Offset ablesen</strong></div>
+          <p data-i18n-html="cal.step3Text">Der Kalibrierstreifen wurde ohne Offset-Korrektur gedruckt.<br>Bei TOP den ersten sichtbaren Skalenwert ablesen und unter „Offset Y (Dot)“ eintragen.</p>
+          <div class="calibration-row">
+            <label><span data-i18n="cal.x">Offset X (Dot)</span>
+              <input id="calX" type="number" min="-48" max="48" step="1" value="0">
+            </label>
+            <label><span data-i18n="cal.y">Offset Y (Dot)</span>
+              <input id="calY" type="number" min="0" max="48" step="1" value="16">
+            </label>
+            <button type="button" id="calReset" data-i18n="cal.reset">Zurücksetzen</button>
+          </div>
+        </div>
+
+        <div class="cal-step">
+          <div class="cal-step-head"><span class="cal-step-num">4</span><strong data-i18n="cal.step4Title">Überprüfung der Einstellung</strong></div>
+          <p data-i18n="cal.step4Text">Der Teststreifen dient zur Überprüfung der Offset-Werte und der Druckqualität.</p>
+          <button type="button" id="calTestPrint" data-i18n="cal.testPrint">Teststreifen drucken</button>
+          <p class="hint" data-i18n="cal.step4Hint">Falls der Teststreifen nicht labelfüllend ausgedruckt wurde, den abgelesenen Wert des Kalibrierstreifens überprüfen, als Offset eintragen und den Teststreifen erneut drucken.</p>
+        </div>
       </div>
     </details>
   </section>
@@ -1133,12 +1163,21 @@ const I18N = {
     'content.processHint': 'Das Bild wird automatisch in Schwarz-Weiß für den Thermodruck umgewandelt, auf die Etikettgröße gebracht und bei Querformat gedreht. Graustufen werden dabei gepunktet (Dithering) – die Vorschau zeigt genau das, was gedruckt wird.',
     'print.title': '4 · Speichern und Drucken',
     'cal.title': '5 · Kalibrierung (optional)',
-    'cal.hint': 'Kalibrierstreifen ohne Gap drucken, erste sichtbare Zahl ablesen und als Y eintragen. Y = weiße Gap-Zeilen oben; X = seitlicher Versatz.',
+    'cal.intro': 'Der Kalibrierstreifen ermöglicht die Bestimmung eines eventuellen Offsets, um die Druckfläche des Labels optimal auszunutzen.',
+    'cal.step1Title': 'Etikettenformat prüfen',
+    'cal.step1Text': 'Prüfen, ob unter „2 · Etikett“ das aktuell eingelegte Etikettenformat angezeigt wird.',
+    'cal.step2Title': 'Kalibrierstreifen drucken',
+    'cal.step3Title': 'Offset ablesen',
+    'cal.step3Text': 'Der Kalibrierstreifen wurde ohne Offset-Korrektur gedruckt.<br>Bei TOP den ersten sichtbaren Skalenwert ablesen und unter „Offset Y (Dot)“ eintragen.',
+    'cal.step4Title': 'Überprüfung der Einstellung',
+    'cal.step4Text': 'Der Teststreifen dient zur Überprüfung der Offset-Werte und der Druckqualität.',
+    'cal.testPrint': 'Teststreifen drucken',
+    'cal.step4Hint': 'Falls der Teststreifen nicht labelfüllend ausgedruckt wurde, den abgelesenen Wert des Kalibrierstreifens überprüfen, als Offset eintragen und den Teststreifen erneut drucken.',
     'cal.x': 'Offset X (Dot)',
     'cal.y': 'Offset Y (Dot)',
     'cal.print': 'Kalibrierstreifen drucken',
     'cal.reset': 'Zurücksetzen',
-    'cal.testHint': 'Labelgröße in Punkt 2: aktuell {w} × {h} mm. Der Streifen wird ohne Gap gedruckt; Y = weiße Gap-Zeilen oben.',
+    'cal.formatHint': 'Aktuell in Punkt 2: {w} × {h} mm.',
     'print.print': 'Etikett drucken',
     'log.title': 'Protokoll',
     'footer': 'Läuft vollständig lokal im Browser. Es werden keine Daten an einen Server geschickt – nur an den ausgewählten Drucker.',
@@ -1409,12 +1448,21 @@ const I18N = {
     'content.processHint': 'The image is converted to black and white for thermal printing, fitted to the label size and rotated if it is landscape. Greys are dithered – the preview shows exactly what will be printed.',
     'print.title': '4 · Save and print',
     'cal.title': '5 · Calibration (optional)',
-    'cal.hint': 'Print the strip without gap, read the first visible number and enter it as Y. Y = white gap rows above; X = lateral offset.',
+    'cal.intro': 'The calibration strip determines any offset so the printable area of the label can be used optimally.',
+    'cal.step1Title': 'Check label format',
+    'cal.step1Text': 'Check whether the currently loaded label format is shown under “2 · Label”.',
+    'cal.step2Title': 'Print calibration strip',
+    'cal.step3Title': 'Read offset',
+    'cal.step3Text': 'The calibration strip was printed without offset correction.<br>At TOP, read the first visible scale value and enter it under “Offset Y (Dot)”.',
+    'cal.step4Title': 'Verify the setting',
+    'cal.step4Text': 'The test strip verifies the offset values and the print quality.',
+    'cal.testPrint': 'Print test strip',
+    'cal.step4Hint': 'If the test strip was not printed across the full label, re-check the value read from the calibration strip, enter it as offset and print the test strip again.',
     'cal.x': 'Offset X (dots)',
     'cal.y': 'Offset Y (dots)',
     'cal.print': 'Print calibration strip',
     'cal.reset': 'Reset',
-    'cal.testHint': 'Label size in section 2: currently {w} × {h} mm. The strip is printed without gap; Y = white gap rows above.',
+    'cal.formatHint': 'Currently in section 2: {w} × {h} mm.',
     'print.print': 'Print label',
     'log.title': 'Log',
     'footer': 'Runs entirely locally in the browser. No data is sent to a server – only to the selected printer.',
@@ -4734,7 +4782,88 @@ if (new URLSearchParams(location.search).has('selftest')) {
   function updateCalibrationHint() {
     const w = clamp(parseInt($('wMm').value, 10) || 14, 1, 50);
     const h = clamp(parseInt($('hMm').value, 10) || 40, 1, 200);
-    $('calSizeHint').textContent = t('cal.testHint', { w, h });
+    $('calSizeHint').textContent = t('cal.formatHint', { w, h });
+  }
+
+  function buildTestStrip() {
+    const { width, height, wMm, hMm } = targetSize();
+    const W = width;
+    const H = height;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#000000';
+    const fill = (x, y, w, h) => ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+    const text = (value, x, y, size = 6, align = 'left') => {
+      ctx.font = `700 ${size}px "Helvetica Neue", Arial, sans-serif`;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(value), Math.round(x), Math.round(y));
+    };
+
+    // Outer 1-dot frame: verifies the extreme label edges.
+    fill(0, 0, W, 1); fill(0, H - 1, W, 1); fill(0, 0, 1, H); fill(W - 1, 0, 1, H);
+    // Corner registration Ls.
+    for (const [x, y, sx, sy] of [[3, 3, 1, 1], [W - 4, 3, -1, 1], [3, H - 4, 1, -1], [W - 4, H - 4, -1, -1]]) {
+      fill(Math.min(x, x + sx * 10), Math.min(y, y + sy * 2), Math.abs(sx * 10) + 2, 2);
+      fill(Math.min(x, x + sx * 2), Math.min(y, y + sy * 10), 2, Math.abs(sy * 10) + 2);
+    }
+    // Edge ticks (placement / resolution).
+    for (let x = 8; x < W - 8; x += 8) { fill(x, 0, 3, 1); fill(x, H - 1, 3, 1); }
+    for (let y = 8; y < H - 8; y += 8) { fill(0, y, 1, 3); fill(W - 1, y, 1, 3); }
+
+    text('TOP', 18, 5, 9);
+    text(`${wMm}x${hMm} mm`, 18, 15, 6);
+    fill(4, 25, W - 9, 1);
+
+    // Resolution: 1:1 / 2:2 / 3:3 plus 1-dot checker and line pairs.
+    text('RES 203', 6, 33, 6);
+    [['1:1', 1, 6], ['2:2', 2, 31], ['3:3', 3, 56]].forEach(([label, p, x]) => {
+      for (let i = 0; i < 18; i += 2 * p) {
+        for (let k = 0; k < p; k += 1) fill(x + i + k, 42, 1, 17);
+      }
+      text(label, x, 61, 5);
+    });
+    text('GRAY', 6, 71, 6);
+    [1, 0.75, 0.5, 0.25, 0].forEach((level, k) => {
+      const bx = 6 + k * 16;
+      if (level >= 1) {
+        fill(bx, 78, 16, 25);
+      } else if (level > 0) {
+        for (let yy = 78; yy < 103; yy += 1) {
+          for (let xx = bx; xx < bx + 16; xx += 1) {
+            if ((xx % 2) + (yy % 2) < level * 4) fill(xx, yy, 1, 1);
+          }
+        }
+      }
+      fill(bx, 78, 16, 1); fill(bx, 102, 16, 1); fill(bx, 78, 1, 25); fill(bx + 15, 78, 1, 25);
+      text(String(Math.round(level * 100)), bx + 2, 108, 5);
+    });
+    text('CHECK 1-BIT', 6, 117, 6);
+    for (let yy = 124; yy < 143; yy += 1) {
+      for (let xx = 6; xx < W - 10; xx += 1) {
+        if ((xx + yy) % 2 === 0) fill(xx, yy, 1, 1);
+      }
+    }
+    for (let i = 0; i < 18; i += 2) fill(6 + i, 149, 1, 12);
+    text('1:1', 6, 164, 5);
+
+    // Adaptive middle: center cross and side ruler use the remaining height.
+    const crossTop = 172;
+    const crossBottom = Math.max(crossTop + 12, H - 39);
+    const crossMid = Math.round((crossTop + crossBottom) / 2);
+    fill(W / 2, crossTop, 1, crossBottom - crossTop);
+    fill(7, crossMid, W - 15, 1);
+    fill(W / 2 - 2, crossMid - 2, 5, 5);
+    for (let y = crossTop; y < crossBottom; y += 8) { fill(0, y, 6, 1); fill(W - 6, y, 6, 1); }
+
+    text('BOTTOM', 18, H - 25, 9);
+    text(`${W}x${H}`, 18, H - 14, 6);
+    return c;
   }
 
   function buildCalibrationTest() {
@@ -4867,6 +4996,29 @@ if (new URLSearchParams(location.search).has('selftest')) {
     printH = test.height;
     try {
       await sendJob();
+    } finally {
+      printBytes = old.bytes;
+      printW = old.w;
+      printH = old.h;
+      exportEditor();
+    }
+  }
+
+  async function printTestStrip() {
+    if (!writeChar || !device?.gatt?.connected) {
+      log(t('log.noConnection'), 'err');
+      return;
+    }
+    const old = { bytes: printBytes, w: printW, h: printH };
+    try {
+      const test = buildTestStrip();
+      const shifted = shiftPrintCanvas(test);
+      printBytes = threshold(shifted);
+      printW = 96;
+      printH = shifted.height;
+      await sendJob();
+    } catch (error) {
+      log(error.message, 'err');
     } finally {
       printBytes = old.bytes;
       printW = old.w;
@@ -5179,6 +5331,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   $('calY').addEventListener('input', updateCalibration);
   $('calReset').addEventListener('click', resetCalibration);
   $('calPrint').addEventListener('click', printCalibration);
+  $('calTestPrint').addEventListener('click', printTestStrip);
   $('editorCategory').addEventListener('change', renderEditorClipartGrid);
   $('editorIconScale').addEventListener('change', (event) => {
     iconPrintScale = clamp(parseInt(event.target.value, 10) || 2, 1, 4);
