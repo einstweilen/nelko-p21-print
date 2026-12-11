@@ -802,6 +802,10 @@
             <option value="space" data-i18n="scene.space">Weltall</option>
             <option value="forest" data-i18n="scene.forest">Wald</option>
             <option value="desert" data-i18n="scene.desert">Wüste</option>
+            <option value="christmas" data-i18n="scene.christmas">Weihnachten</option>
+            <option value="snow" data-i18n="scene.snow">Schnee</option>
+            <option value="winter" data-i18n="scene.winter">Winter</option>
+            <option value="ice" data-i18n="scene.ice">Eislauf</option>
           </select>
         </label>
         <label class="frame-field"><span data-i18n="content.macros">Textmakros</span>
@@ -1163,6 +1167,10 @@ const I18N = {
     'scene.space': 'Weltall',
     'scene.forest': 'Wald',
     'scene.desert': 'Wüste',
+    'scene.christmas': 'Weihnachten',
+    'scene.snow': 'Schnee',
+    'scene.winter': 'Winter',
+    'scene.ice': 'Eislauf',
     'frame.none': 'Kein Rahmen',
     'frame.thin': 'Dünn',
     'frame.double': 'Doppelt',
@@ -1468,6 +1476,10 @@ const I18N = {
     'scene.space': 'Space',
     'scene.forest': 'Forest',
     'scene.desert': 'Desert',
+    'scene.christmas': 'Christmas',
+    'scene.snow': 'Snow',
+    'scene.winter': 'Winter',
+    'scene.ice': 'Ice skating',
     'frame.none': 'No frame',
     'frame.thin': 'Thin',
     'frame.double': 'Double',
@@ -4705,6 +4717,153 @@ if (new URLSearchParams(location.search).has('selftest')) {
     }
   }
 
+  function drawSceneSnowflake(ctx, x, y, r, arms = 6) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = Math.max(1, r / 9);
+    for (let i = 0; i < arms; i++) {
+      const a = (i / arms) * Math.PI * 2;
+      const ex = x + Math.cos(a) * r;
+      const ey = y + Math.sin(a) * r;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      for (const t of [0.55, 0.8]) {
+        const bx = x + (ex - x) * t;
+        const by = y + (ey - y) * t;
+        for (const d of [-0.45, 0.45]) {
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(a + d) * r * 0.28, by + Math.sin(a + d) * r * 0.28);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function drawSceneOrnament(ctx, x, y, r) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r - 10);
+    ctx.lineTo(x, y - r);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x - r * 0.25, y - r * 0.18, r * 0.58, Math.PI * 0.85, Math.PI * 1.55);
+    ctx.stroke();
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(x - r * 0.28, y + r * 0.78, r * 0.56, Math.max(2, r * 0.16));
+  }
+
+  function drawThemeChristmas(ctx, W, H) {
+    // scalloped garland with hanging ornaments
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.08);
+    for (let x = 0; x < W; x += W / 10) {
+      ctx.arc(x + W / 20, H * 0.08, W / 20, 0, Math.PI, false);
+    }
+    ctx.stroke();
+    for (let i = 0; i < 10; i++) {
+      drawSceneOrnament(ctx, W * (0.05 + i * 0.1), H * 0.24, H * 0.035);
+    }
+    for (const [px, py, r] of [[0.1, 0.52, 7], [0.3, 0.58, 5], [0.52, 0.48, 6], [0.7, 0.56, 4], [0.88, 0.5, 6]]) {
+      drawStarShape(ctx, W * px, H * py, r, 5, 0.45);
+    }
+    for (const [px, py, r] of [[0.06, 0.75, 9], [0.2, 0.68, 5], [0.38, 0.78, 7], [0.56, 0.7, 4], [0.73, 0.79, 6], [0.9, 0.7, 5]]) {
+      drawSceneSnowflake(ctx, W * px, H * py, r);
+    }
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.9);
+    ctx.lineTo(W, H * 0.9);
+    ctx.stroke();
+    drawSceneHatch(ctx, 0, W, H * 0.92, H, 24);
+  }
+
+  function drawThemeSnow(ctx, W, H) {
+    const flakes = [[0.06, 0.12, 8], [0.18, 0.24, 5], [0.29, 0.08, 7], [0.42, 0.2, 4], [0.56, 0.1, 6], [0.68, 0.25, 5], [0.82, 0.08, 8], [0.93, 0.3, 5], [0.12, 0.47, 4], [0.34, 0.4, 5], [0.52, 0.52, 4], [0.72, 0.42, 6], [0.9, 0.55, 4]];
+    for (const [px, py, r] of flakes) drawSceneSnowflake(ctx, W * px, H * py, r);
+    ctx.strokeStyle = '#000000';
+    for (let row = 0; row < 3; row++) {
+      const base = H * (0.72 + row * 0.09);
+      ctx.lineWidth = 2.6 - row * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(0, base + 8);
+      ctx.bezierCurveTo(W * 0.18, base - 18, W * 0.33, base + 22, W * 0.5, base + 4);
+      ctx.bezierCurveTo(W * 0.66, base - 12, W * 0.84, base + 18, W, base - 4);
+      ctx.stroke();
+    }
+    drawSceneHatch(ctx, 0, W, H * 0.9, H, 30);
+  }
+
+  function drawThemeWinter(ctx, W, H) {
+    drawSceneMoon(ctx, W * 0.82, H * 0.16, H * 0.055);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.68);
+    ctx.lineTo(W * 0.16, H * 0.36);
+    ctx.lineTo(W * 0.28, H * 0.6);
+    ctx.lineTo(W * 0.44, H * 0.3);
+    ctx.lineTo(W * 0.6, H * 0.64);
+    ctx.lineTo(W * 0.76, H * 0.4);
+    ctx.lineTo(W, H * 0.62);
+    ctx.stroke();
+    drawSnowCap(ctx, W * 0.16, H * 0.36, H * 0.04);
+    drawSnowCap(ctx, W * 0.44, H * 0.3, H * 0.04);
+    drawSnowCap(ctx, W * 0.76, H * 0.4, H * 0.035);
+    const pines = [0.06, 0.12, 0.79, 0.86, 0.93];
+    pines.forEach((px, i) => {
+      const h = H * (0.2 + ((i * 3) % 3) * 0.045);
+      drawScenePine(ctx, W * px, H * 0.86, h, h * 0.62);
+    });
+    for (const [px, py, r] of [[0.18, 0.14, 5], [0.36, 0.2, 4], [0.56, 0.12, 6], [0.9, 0.24, 4]]) {
+      drawSceneSnowflake(ctx, W * px, H * py, r);
+    }
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.86);
+    ctx.lineTo(W, H * 0.86);
+    ctx.stroke();
+    drawSceneHatch(ctx, 0, W, H * 0.9, H, 24);
+  }
+
+  function drawThemeIce(ctx, W, H) {
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(W * 0.5, H * 0.62, W * 0.43, H * 0.3, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(W * 0.07, H * 0.62);
+    ctx.lineTo(W * 0.93, H * 0.62);
+    ctx.stroke();
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 5; i++) {
+      const x = W * (0.14 + i * 0.18);
+      ctx.beginPath();
+      ctx.arc(x, H * 0.78, W * 0.07, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + W * 0.03, H * 0.76, W * 0.05, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    }
+    for (const [px, py, r] of [[0.06, 0.15, 6], [0.22, 0.08, 4], [0.42, 0.16, 7], [0.62, 0.08, 5], [0.82, 0.18, 6], [0.94, 0.35, 4]]) {
+      drawSceneSnowflake(ctx, W * px, H * py, r);
+    }
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.92);
+    ctx.lineTo(W, H * 0.92);
+    ctx.stroke();
+    drawSceneHatch(ctx, 0, W, H * 0.94, H, 34);
+  }
+
   function drawThemeScene(ctx, type, W, H) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
@@ -4717,6 +4876,10 @@ if (new URLSearchParams(location.search).has('selftest')) {
     else if (type === 'space') drawThemeSpace(ctx, W, H);
     else if (type === 'forest') drawThemeForest(ctx, W, H);
     else if (type === 'desert') drawThemeDesert(ctx, W, H);
+    else if (type === 'christmas') drawThemeChristmas(ctx, W, H);
+    else if (type === 'snow') drawThemeSnow(ctx, W, H);
+    else if (type === 'winter') drawThemeWinter(ctx, W, H);
+    else if (type === 'ice') drawThemeIce(ctx, W, H);
   }
 
   function reorderBackground() {
