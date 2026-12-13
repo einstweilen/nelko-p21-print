@@ -3578,6 +3578,11 @@ if (new URLSearchParams(location.search).has('selftest')) {
   editorCanvas.on('before:render', () => {
     editorCanvas.contextContainer.imageSmoothingEnabled = false;
   });
+  editorCanvas.on('text:changed', (event) => {
+    const target = event.target;
+    if (!target || !target.data || !target.data.text) return;
+    reflowEditorTexts();
+  });
 
   function selectedText() {
     const obj = editorCanvas.getActiveObject();
@@ -3593,6 +3598,33 @@ if (new URLSearchParams(location.search).has('selftest')) {
     if (!grid) return clamp(size, 12, 72);
     const max = Math.floor(72 / grid) * grid;
     return clamp(Math.round(size / grid) * grid, grid, max);
+  }
+
+  function reflowEditorTexts() {
+    const active = editorCanvas.getActiveObject();
+    const editing = Boolean(active && active.data && active.data.text && active.isEditing);
+    const selectionStart = editing ? active.selectionStart : null;
+    const selectionEnd = editing ? active.selectionEnd : null;
+    for (const obj of editorCanvas.getObjects()) {
+      if (obj.data && obj.data.text && typeof obj.initDimensions === 'function') {
+        obj.initDimensions();
+        obj.setCoords();
+      }
+    }
+    if (editing && active) {
+      active.selectionStart = selectionStart;
+      active.selectionEnd = selectionEnd;
+    }
+    editorCanvas.requestRenderAll();
+    scheduleExport();
+  }
+
+  function ensureEditorFontLoaded(text, fontKey, sizePx) {
+    if (!text || !document.fonts || !document.fonts.load) return;
+    const family = FONT_STACKS[fontKey] || FONT_STACKS.sans;
+    document.fonts.load(`${sizePx}px ${family}`, text.text || 'ÄÖÜäöüß').then(() => {
+      reflowEditorTexts();
+    }).catch(() => { /* fallback font remains usable */ });
   }
 
   function editorMm(size) {
@@ -3674,9 +3706,11 @@ if (new URLSearchParams(location.search).has('selftest')) {
         scaleY: 1,
         data: Object.assign({}, text.data, { text: true, fontKey }),
       });
+      text.initDimensions();
       text.setCoords();
       editorCanvas.renderAll();
       scheduleExport();
+      ensureEditorFontLoaded(text, fontKey, sizeDots * SCALE);
     }
     updateEditorSizeOutput();
   }
@@ -3708,6 +3742,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
     text.selectAll();
     syncEditorSelection();
     scheduleExport();
+    ensureEditorFontLoaded(text, fontKey, sizeDots * SCALE);
   }
 
   function resolveMacroTokens(obj) {
@@ -5794,9 +5829,13 @@ if (new URLSearchParams(location.search).has('selftest')) {
   renderEditorStickers();
   updateEditorTextHint();
   document.fonts.ready.then(() => {
+    reflowEditorTexts();
     editorCanvas.renderAll();
     exportEditor();
   });
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener('loadingdone', reflowEditorTexts);
+  }
   setTimeout(exportEditor, 400);
 })();
 </script>
