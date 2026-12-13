@@ -3483,6 +3483,9 @@ if (new URLSearchParams(location.search).has('selftest')) {
   let calY = 16;
   const CAL_KEY = 'p21-calibration-v1';
   let exportTimer = null;
+  let editorDirty = true;
+  let editorPendingImages = 0;
+  let editorExportFailed = false;
   let iconPrintScale = 2;
   let paletteDrag = null;
   const iconCache = new Map();
@@ -4003,8 +4006,13 @@ if (new URLSearchParams(location.search).has('selftest')) {
       return;
     }
     const loader = new Image();
-    loader.onload = () => place(loader);
-    loader.onerror = () => log(t('log.clipartLoadError', { file: entry.f }), 'err');
+    beginEditorPending();
+    loader.onload = () => {
+      try { place(loader); } finally { endEditorPending(); }
+    };
+    loader.onerror = () => {
+      try { log(t('log.clipartLoadError', { file: entry.f }), 'err'); } finally { endEditorPending(); }
+    };
     loader.src = 'clipart/' + entry.f;
   }
 
@@ -4885,13 +4893,18 @@ if (new URLSearchParams(location.search).has('selftest')) {
     c.height = H;
     const ctx = c.getContext('2d');
     drawThemeScene(ctx, type, W, H);
+    beginEditorPending();
     fabric.Image.fromURL(c.toDataURL(), (img) => {
-      img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
-      themeObject = img;
-      editorCanvas.add(img);
-      updatePassepartout();
-      editorCanvas.renderAll();
-      scheduleExport();
+      try {
+        img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
+        themeObject = img;
+        editorCanvas.add(img);
+        updatePassepartout();
+        editorCanvas.renderAll();
+        scheduleExport();
+      } finally {
+        endEditorPending();
+      }
     });
   }
 
@@ -4963,13 +4976,18 @@ if (new URLSearchParams(location.search).has('selftest')) {
     padded.width = W;
     padded.height = H;
     padded.getContext('2d').drawImage(c, FRAME_X_PAD, 0, W - FRAME_X_PAD * 2, H);
+    beginEditorPending();
     fabric.Image.fromURL(padded.toDataURL(), (img) => {
-      img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
-      frameObject = img;
-      editorCanvas.add(img);
-      updatePassepartout();
-      editorCanvas.renderAll();
-      scheduleExport();
+      try {
+        img.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false });
+        frameObject = img;
+        editorCanvas.add(img);
+        updatePassepartout();
+        editorCanvas.renderAll();
+        scheduleExport();
+      } finally {
+        endEditorPending();
+      }
     });
   }
 
@@ -5326,6 +5344,11 @@ if (new URLSearchParams(location.search).has('selftest')) {
   }
 
   function exportEditor() {
+    if (editorPendingImages > 0) {
+      editorDirty = true;
+      updateEditorActionState();
+      return false;
+    }
     const { height } = targetSize();
     try {
       const landscape = editorCanvas.toCanvasElement(1 / SCALE);
@@ -5340,17 +5363,62 @@ if (new URLSearchParams(location.search).has('selftest')) {
       const labelBytes = printBytes.slice(gapRows * rowBytes, (gapRows + labelH) * rowBytes);
       drawPrintPreview(labelBytes, printW, labelH);
       updateButtons();
-      $('editorSave').disabled = false;
+      editorDirty = false;
+      editorExportFailed = false;
+      updateEditorActionState();
       document.body.dataset.editor = `ok ${96}x${height} ${bytes.length}`;
+      return true;
     } catch (error) {
+      editorDirty = true;
+      editorExportFailed = true;
+      updateEditorActionState();
       document.body.dataset.editor = 'error';
       log(error.message, 'err');
+      return false;
     }
   }
 
+  function updateEditorActionState() {
+    const save = $('editorSave');
+    if (save) save.disabled = busy || editorDirty || editorPendingImages > 0 || !printBytes;
+  }
+
+  function beginEditorPending() {
+    editorPendingImages += 1;
+    editorDirty = true;
+    updateEditorActionState();
+  }
+
+  function endEditorPending() {
+    editorPendingImages = Math.max(0, editorPendingImages - 1);
+    editorDirty = true;
+    updateEditorActionState();
+    scheduleExport();
+  }
+
+  async function waitForEditorImages() {
+    const deadline = Date.now() + 5000;
+    while (editorPendingImages > 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    }
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    return editorPendingImages === 0;
+  }
+
+  async function prepareEditorExport() {
+    const ready = await waitForEditorImages();
+    if (!ready) return false;
+    return exportEditor();
+  }
+
   function scheduleExport() {
+    editorDirty = true;
+    updateEditorActionState();
     clearTimeout(exportTimer);
-    exportTimer = setTimeout(exportEditor, 120);
+    exportTimer = setTimeout(() => {
+      exportTimer = null;
+      exportEditor();
+    }, 120);
   }
 
   function updateEditorDimensions() {
@@ -5599,27 +5667,33 @@ if (new URLSearchParams(location.search).has('selftest')) {
     const file = event.target.files[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
+    beginEditorPending();
     fabric.Image.fromURL(url, (img) => {
-      const fit = Math.min((W - 40) / img.width, (H - 40) / img.height, 1);
-      img.set({
-        left: W / 2, top: H / 2, originX: 'center', originY: 'center',
-        scaleX: fit, scaleY: fit, imageSmoothing: false, data: { image: true },
-      });
-      editorCanvas.add(img);
-      editorCanvas.setActiveObject(img);
-      editorCanvas.renderAll();
-      scheduleExport();
-      URL.revokeObjectURL(url);
+      try {
+        const fit = Math.min((W - 40) / img.width, (H - 40) / img.height, 1);
+        img.set({
+          left: W / 2, top: H / 2, originX: 'center', originY: 'center',
+          scaleX: fit, scaleY: fit, imageSmoothing: false, data: { image: true },
+        });
+        editorCanvas.add(img);
+        editorCanvas.setActiveObject(img);
+        editorCanvas.renderAll();
+        scheduleExport();
+      } finally {
+        URL.revokeObjectURL(url);
+        endEditorPending();
+      }
     });
   });
-  $('editorSave').addEventListener('click', () => {
+  $('editorSave').addEventListener('click', async () => {
     resolveAllMacroTokens();
-    exportEditor();
-    savePng();
+    if (await prepareEditorExport()) savePng();
   });
-  $('print').addEventListener('click', () => {
+  $('print').addEventListener('click', async (event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
     resolveAllMacroTokens();
-    exportEditor();
+    if (await prepareEditorExport()) await sendJob();
   }, true);
   $('editorFrameType').addEventListener('change', (event) => setEditorFrame(event.target.value));
   document.addEventListener('click', (event) => {
