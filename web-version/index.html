@@ -214,6 +214,17 @@
     border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); outline: none;
   }
   input:disabled, select:disabled { background: var(--surface-2); color: var(--muted); }
+  .color-select { position: relative; }
+  .color-select-button, .color-select-menu button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); cursor: pointer; }
+  .color-select-button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 11px; font-size: 15px; font-weight: 400; border-radius: 10px; text-align: left; }
+  .color-select-button:hover, .color-select-menu button:hover { background: var(--surface-2); border-color: var(--muted); }
+  .color-select-label { flex: 1; min-width: 0; }
+  .color-select-caret { color: var(--muted); font-size: 11px; }
+  .color-swatch { display: inline-block; width: 14px; height: 14px; flex: none; border: 1px solid rgba(0, 0, 0, .28); border-radius: 3px; background: #fff; }
+  .color-select-menu { position: absolute; z-index: 40; top: calc(100% + 4px); left: 0; right: 0; display: grid; gap: 2px; padding: 4px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 10px 30px rgba(17, 24, 39, .22); }
+  .color-select-menu[hidden] { display: none; }
+  .color-select-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; font-size: 14px; font-weight: 500; border-color: transparent; border-radius: 7px; text-align: left; }
+  .color-select-menu button[aria-selected="true"] { background: var(--surface-2); border-color: var(--line); }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 14px; }
   .label-format-hint {
     display: grid; gap: 10px; margin: 0 0 14px; padding: 12px 14px;
@@ -469,8 +480,8 @@
     box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(17, 24, 39, .08);
   }
   .print-thumb-label { font-size: 11px; letter-spacing: .04em; color: var(--muted); }
-  .copies-field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
-  .copies-field select { min-width: 68px; }
+  .copies-field { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .copies-field select { width: auto; min-width: 68px; }
   pre#log {
     margin: 0; max-height: 280px; overflow: auto; white-space: pre-wrap;
     font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--log-text);
@@ -622,12 +633,25 @@
       <label><span data-i18n="label.gap">Gap (mm)</span> <input id="gapMm" type="number" value="5" min="0" max="20" step="1" disabled></label>
       <label><span data-i18n="label.density">Dichte</span> <select id="density" disabled></select></label>
       <label><span data-i18n="label.color">Farbe</span>
-        <select id="labelColor">
-          <option value="white" selected data-i18n="color.white">weiß</option>
-          <option value="yellow" data-i18n="color.yellow">gelb</option>
-          <option value="pink" data-i18n="color.pink">pink</option>
-          <option value="blue" data-i18n="color.blue">blau</option>
-        </select>
+        <div class="color-select" id="labelColorControl">
+          <button type="button" class="color-select-button" id="labelColorButton" aria-haspopup="listbox" aria-expanded="false" aria-controls="labelColorMenu">
+            <span class="color-swatch" id="labelColorSwatch" style="background:#ffffff"></span>
+            <span class="color-select-label" id="labelColorText" data-i18n="color.white">weiß</span>
+            <span class="color-select-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="color-select-menu" id="labelColorMenu" role="listbox" hidden>
+            <button type="button" role="option" data-value="white" aria-selected="true"><span class="color-swatch" style="background:#ffffff"></span><span data-i18n="color.white">weiß</span></button>
+            <button type="button" role="option" data-value="yellow" aria-selected="false"><span class="color-swatch" style="background:#f1ebba"></span><span data-i18n="color.yellow">gelb</span></button>
+            <button type="button" role="option" data-value="pink" aria-selected="false"><span class="color-swatch" style="background:#f2d7db"></span><span data-i18n="color.pink">pink</span></button>
+            <button type="button" role="option" data-value="blue" aria-selected="false"><span class="color-swatch" style="background:#5ec8fe"></span><span data-i18n="color.blue">blau</span></button>
+          </div>
+          <select id="labelColor" hidden>
+            <option value="white" selected data-i18n="color.white">weiß</option>
+            <option value="yellow" data-i18n="color.yellow">gelb</option>
+            <option value="pink" data-i18n="color.pink">pink</option>
+            <option value="blue" data-i18n="color.blue">blau</option>
+          </select>
+        </div>
       </label>
       <label><span data-i18n="label.chunk">Chunk (Byte)</span> <select id="chunk" disabled>
         <option value="20">20</option>
@@ -1817,8 +1841,8 @@ const COLOR_KEYS = new Map([
 const STYLE_KEYS = new Map([[0, 'style.continuous'], [1, 'style.gapped'], [2, 'style.blackmark']]);
 const LABEL_COLOR_VALUES = Object.freeze({
   white: '#ffffff',
-  yellow: '#dcd99e',
-  pink: '#e6c2c6',
+  yellow: '#f1ebba',
+  pink: '#f2d7db',
   blue: '#5ec8fe',
 });
 const LABEL_COLOR_BY_CODE = new Map([[2, 'white'], [3, 'white'], [4, 'pink'], [5, 'blue'], [6, 'yellow']]);
@@ -1851,6 +1875,37 @@ function setLabelColor(key) {
   if (select.value === normalized) return;
   select.value = normalized;
   select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function syncLabelColorPicker() {
+  const select = $('labelColor');
+  if (!select) return;
+  const value = select.value;
+  const swatch = $('labelColorSwatch');
+  if (swatch) swatch.style.background = LABEL_COLOR_VALUES[value] || '#ffffff';
+  const label = $('labelColorText');
+  if (label) {
+    label.dataset.i18n = `color.${value}`;
+    label.textContent = t(`color.${value}`);
+  }
+  const menu = $('labelColorMenu');
+  if (menu) {
+    for (const option of menu.querySelectorAll('button[data-value]')) {
+      option.setAttribute('aria-selected', String(option.dataset.value === value));
+    }
+  }
+}
+
+function setLabelColorMenu(open) {
+  const menu = $('labelColorMenu');
+  const button = $('labelColorButton');
+  if (!menu || !button) return;
+  menu.hidden = !open;
+  button.setAttribute('aria-expanded', String(open));
+  if (open) {
+    const selected = menu.querySelector('button[aria-selected="true"]');
+    if (selected) selected.focus();
+  }
 }
 
 function styleName(code) {
@@ -3386,6 +3441,27 @@ for (let value = 1; value <= 15; value++) $('density').append(new Option(String(
 $('density').value = '15';
 for (let value = 1; value <= 9; value++) $('copies').append(new Option(String(value), String(value)));
 $('copies').value = '1';
+
+syncLabelColorPicker();
+$('labelColor').addEventListener('change', syncLabelColorPicker);
+$('labelColorButton').addEventListener('click', () => {
+  setLabelColorMenu($('labelColorMenu').hidden);
+});
+$('labelColorMenu').addEventListener('click', (event) => {
+  const option = event.target.closest('button[data-value]');
+  if (!option) return;
+  const select = $('labelColor');
+  select.value = option.dataset.value;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  setLabelColorMenu(false);
+  $('labelColorButton').focus();
+});
+document.addEventListener('pointerdown', (event) => {
+  if (!$('labelColorControl').contains(event.target)) setLabelColorMenu(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') setLabelColorMenu(false);
+});
 
 updateFontSizeControl();
 updateFontSizeOutput();
