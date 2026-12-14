@@ -480,8 +480,10 @@
     box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(17, 24, 39, .08);
   }
   .print-thumb-label { font-size: 11px; letter-spacing: .04em; color: var(--muted); }
-  .copies-field { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .copies-field { position: relative; display: flex; align-items: center; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .copies-field > span { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); }
   .copies-field select { width: auto; min-width: 68px; }
+  .print-row { row-gap: 30px; }
   pre#log {
     margin: 0; max-height: 280px; overflow: auto; white-space: pre-wrap;
     font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--log-text);
@@ -634,7 +636,7 @@
       <label><span data-i18n="label.density">Dichte</span> <select id="density" disabled></select></label>
       <label><span data-i18n="label.color">Farbe</span>
         <div class="color-select" id="labelColorControl">
-          <button type="button" class="color-select-button" id="labelColorButton" aria-haspopup="listbox" aria-expanded="false" aria-controls="labelColorMenu">
+          <button type="button" class="color-select-button" id="labelColorButton" aria-haspopup="listbox" aria-expanded="false" aria-controls="labelColorMenu" disabled>
             <span class="color-swatch" id="labelColorSwatch" style="background:#ffffff"></span>
             <span class="color-select-label" id="labelColorText" data-i18n="color.white">weiß</span>
             <span class="color-select-caret" aria-hidden="true">▾</span>
@@ -645,7 +647,7 @@
             <button type="button" role="option" data-value="pink" aria-selected="false"><span class="color-swatch" style="background:#f2d7db"></span><span data-i18n="color.pink">pink</span></button>
             <button type="button" role="option" data-value="blue" aria-selected="false"><span class="color-swatch" style="background:#5ec8fe"></span><span data-i18n="color.blue">blau</span></button>
           </div>
-          <select id="labelColor" hidden>
+          <select id="labelColor" hidden disabled>
             <option value="white" selected data-i18n="color.white">weiß</option>
             <option value="yellow" data-i18n="color.yellow">gelb</option>
             <option value="pink" data-i18n="color.pink">pink</option>
@@ -3185,6 +3187,11 @@ function updateButtons() {
   for (const id of ['wMm', 'hMm', 'gapMm', 'density', 'copies', 'chunk']) {
     $(id).disabled = !connected;
   }
+  const colorButton = $('labelColorButton');
+  const colorSelect = $('labelColor');
+  if (colorButton) colorButton.disabled = !connected;
+  if (colorSelect) colorSelect.disabled = !connected;
+  if (!connected) setLabelColorMenu(false);
 }
 
 async function connect() {
