@@ -469,6 +469,8 @@
     box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(17, 24, 39, .08);
   }
   .print-thumb-label { font-size: 11px; letter-spacing: .04em; color: var(--muted); }
+  .copies-field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .copies-field select { min-width: 68px; }
   pre#log {
     margin: 0; max-height: 280px; overflow: auto; white-space: pre-wrap;
     font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--log-text);
@@ -611,7 +613,7 @@
           <option value="14x50">14 × 50 mm</option>
         </select>
       </label>
-      <p class="label-format-calibration"><a href="#kalibrierung" data-i18n="label.calibrationHint">Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a></p>
+      <p class="label-format-calibration"><a href="#kalibrierung" data-i18n="label.calibrationHint">Falls Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.</a></p>
     </div>
     <p id="labelCalibrationInstruction" class="label-calibration-instruction" data-i18n-html="label.calibrationInstruction" hidden><strong>Etikettenkalibrierung</strong> Doppelklicken Sie schnell auf den Einschaltknopf, um die Anfangsposition des Etiketts zu kalibrieren.</p>
     <div class="grid">
@@ -619,7 +621,14 @@
       <label><span data-i18n="label.length">Länge (mm)</span> <input id="hMm" type="number" value="40" min="1" max="200" step="1" disabled></label>
       <label><span data-i18n="label.gap">Gap (mm)</span> <input id="gapMm" type="number" value="5" min="0" max="20" step="1" disabled></label>
       <label><span data-i18n="label.density">Dichte</span> <select id="density" disabled></select></label>
-      <label><span data-i18n="label.copies">Kopien</span> <select id="copies" disabled></select></label>
+      <label><span data-i18n="label.color">Farbe</span>
+        <select id="labelColor">
+          <option value="white" selected data-i18n="color.white">weiß</option>
+          <option value="yellow" data-i18n="color.yellow">gelb</option>
+          <option value="pink" data-i18n="color.pink">pink</option>
+          <option value="blue" data-i18n="color.blue">blau</option>
+        </select>
+      </label>
       <label><span data-i18n="label.chunk">Chunk (Byte)</span> <select id="chunk" disabled>
         <option value="20">20</option>
         <option value="100">100</option>
@@ -921,6 +930,7 @@
         <canvas id="printPreview" width="96" height="320" aria-hidden="true"></canvas>
         <span class="print-thumb-label">1:1</span>
       </div>
+      <label class="copies-field"><span data-i18n="label.copies">Kopien</span><select id="copies" disabled></select></label>
       <button id="print" class="primary" disabled data-i18n="print.print">Etikett drucken</button>
     </div>
   </section>
@@ -1128,10 +1138,11 @@ const I18N = {
     'label.gap': 'Gap (mm)',
     'label.density': 'Dichte',
     'label.copies': 'Kopien',
+    'label.color': 'Farbe',
     'label.chunk': 'Chunk (Byte)',
     'label.editable': 'Die Felder sind bearbeitbar, sobald der Drucker verbunden ist.',
     'label.formatHint': 'Das verwendete Labelformat wurde vom Drucker nicht erkannt. Bitte die Angaben zu Breite, Länge und Abstand manuell eintragen.',
-    'label.calibrationHint': 'Wenn Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.',
+    'label.calibrationHint': 'Falls Third-Party-Labels nicht mittig gedruckt werden, eine manuelle Kalibrierung durchführen.',
     'label.calibrationInstruction': '<strong>Etikettenkalibrierung</strong> Doppelklicken Sie schnell auf den Einschaltknopf, um die Anfangsposition des Etiketts zu kalibrieren.',
     'label.standardFormats': 'Standardformate',
     'label.chooseFormat': 'Bitte wählen …',
@@ -1435,6 +1446,7 @@ const I18N = {
     'label.gap': 'Gap (mm)',
     'label.density': 'Density',
     'label.copies': 'Copies',
+    'label.color': 'Colour',
     'label.chunk': 'Chunk (bytes)',
     'label.editable': 'The fields become editable once the printer is connected.',
     'label.formatHint': 'The label format in use was not recognised by the printer. Please enter width, length and gap manually.',
@@ -1803,6 +1815,13 @@ const COLOR_KEYS = new Map([
   [5, 'color.blue'], [6, 'color.yellow'],
 ]);
 const STYLE_KEYS = new Map([[0, 'style.continuous'], [1, 'style.gapped'], [2, 'style.blackmark']]);
+const LABEL_COLOR_VALUES = Object.freeze({
+  white: '#ffffff',
+  yellow: '#dcd99e',
+  pink: '#e6c2c6',
+  blue: '#5ec8fe',
+});
+const LABEL_COLOR_BY_CODE = new Map([[2, 'white'], [3, 'white'], [4, 'pink'], [5, 'blue'], [6, 'yellow']]);
 const TIMER_KEYS = new Map([[0, 'timer.never'], [1, 'timer.15'], [2, 'timer.30'], [3, 'timer.60']]);
 
 function statusName(byte) {
@@ -1818,6 +1837,20 @@ function statusText(byte) {
 function colorName(code) {
   const key = COLOR_KEYS.get(code);
   return key ? t(key) : t('color.unknown', { code });
+}
+
+function labelPaperColor() {
+  const select = $('labelColor');
+  return LABEL_COLOR_VALUES[select ? select.value : 'white'] || '#ffffff';
+}
+
+function setLabelColor(key) {
+  const select = $('labelColor');
+  if (!select) return;
+  const normalized = LABEL_COLOR_VALUES[key] ? key : 'white';
+  if (select.value === normalized) return;
+  select.value = normalized;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 function styleName(code) {
@@ -1955,7 +1988,10 @@ async function queryBatteryPayload() {
 }
 
 function applyLabel(label) {
-  if (!label || !label.width || !label.length) return;
+  if (!label) return;
+  const nfcColor = LABEL_COLOR_BY_CODE.get(label.colorCode);
+  if (nfcColor) setLabelColor(nfcColor);
+  if (!label.width || !label.length) return;
   $('wMm').value = clamp(label.width, 1, 50);
   $('hMm').value = clamp(label.length, 1, 200);
   $('gapMm').value = clamp(label.styleCode === 0 ? 0 : label.gap, 0, 20);
@@ -2036,6 +2072,8 @@ async function refreshStatus() {
     if (block) {
       const label = parseLabelBlock(block);
       if (!label.crcOk) log(t('log.crcWarning'), 'err');
+      const nfcColor = LABEL_COLOR_BY_CODE.get(label.colorCode);
+      if (nfcColor) setLabelColor(nfcColor);
       if (label.width && label.length) {
         log(t('log.labelData', {
           w: label.width, h: label.length, style: styleName(label.styleCode),
@@ -2231,21 +2269,24 @@ function buildBitmap(img, width, height) {
   return bytes;
 }
 
-function bitmapToCanvas(bytes, width, height) {
+function bitmapToCanvas(bytes, width, height, background = '#ffffff') {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   const image = ctx.createImageData(width, height);
   const bytesPerRow = width / 8;
+  const bg = /^#[0-9a-f]{6}$/i.test(background) ? background : '#ffffff';
+  const bgR = parseInt(bg.slice(1, 3), 16);
+  const bgG = parseInt(bg.slice(3, 5), 16);
+  const bgB = parseInt(bg.slice(5, 7), 16);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const bit = (bytes[y * bytesPerRow + (x >> 3)] >> (7 - (x & 7))) & 1;
-      const value = bit ? 255 : 0;
       const o = (y * width + x) * 4;
-      image.data[o] = value;
-      image.data[o + 1] = value;
-      image.data[o + 2] = value;
+      image.data[o] = bit ? bgR : 0;
+      image.data[o + 1] = bit ? bgG : 0;
+      image.data[o + 2] = bit ? bgB : 0;
       image.data[o + 3] = 255;
     }
   }
@@ -2254,7 +2295,7 @@ function bitmapToCanvas(bytes, width, height) {
 }
 
 function previewCanvas(bytes, width, height) {
-  const source = bitmapToCanvas(bytes, width, height);
+  const source = bitmapToCanvas(bytes, width, height, labelPaperColor());
   return viewRotation === 0 ? source : rotateCanvas(source, -viewRotation);
 }
 
@@ -2279,7 +2320,7 @@ function drawPreview(bytes, width, height) {
 }
 
 function drawPrintPreview(bytes, width, height) {
-  const source = bitmapToCanvas(bytes, width, height);
+  const source = bitmapToCanvas(bytes, width, height, labelPaperColor());
   // Always show the 1:1 thumbnail in standard landscape, independent of the view.
   const shown = height > width ? rotateCanvas(source, -90) : source;
   const canvas = $('printPreview');
@@ -3553,7 +3594,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   canvasEl.width = W;
   canvasEl.height = H;
   editorCanvas = new fabric.Canvas('editorCanvas', {
-    backgroundColor: '#ffffff',
+    backgroundColor: labelPaperColor(),
     preserveObjectStacking: true,
     selection: true,
     width: W,
@@ -5336,7 +5377,16 @@ if (new URLSearchParams(location.search).has('selftest')) {
     }
     const { height } = targetSize();
     try {
-      const landscape = editorCanvas.toCanvasElement(1 / SCALE);
+      const viewBackground = editorCanvas.backgroundColor;
+      editorCanvas.backgroundColor = '#ffffff';
+      editorCanvas.renderAll();
+      let landscape;
+      try {
+        landscape = editorCanvas.toCanvasElement(1 / SCALE);
+      } finally {
+        editorCanvas.backgroundColor = viewBackground;
+        editorCanvas.renderAll();
+      }
       const print = shiftPrintCanvas(rotateCanvas(landscape, 90));
       const bytes = threshold(print);
       printBytes = bytes;
@@ -5622,6 +5672,12 @@ if (new URLSearchParams(location.search).has('selftest')) {
     try { paletteDrag.button.releasePointerCapture(paletteDrag.pointerId); } catch (error) { /* ignore */ }
     paletteDrag = null;
   }
+
+  $('labelColor').addEventListener('change', () => {
+    editorCanvas.backgroundColor = labelPaperColor();
+    editorCanvas.renderAll();
+    scheduleExport();
+  });
 
   $('editorFont').addEventListener('change', () => {
     updateEditorBoldAvailability();
