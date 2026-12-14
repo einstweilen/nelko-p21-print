@@ -330,8 +330,8 @@
   .clipart-controls { display: grid; grid-template-columns: minmax(0,1fr) 110px; gap: 10px; align-items: end; }
   .clipart-controls label { display: grid; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
   .clipart-controls select, .clipart-controls input { width: 100%; }
-  .clipart-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 5px; max-height: 240px; overflow-y: auto; padding: 6px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  .clipart-item { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 4px; border: 1px solid transparent; border-radius: 7px; background: var(--surface); cursor: grab; touch-action: none; user-select: none; }
+  .clipart-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 5px; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 6px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .clipart-item { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 4px; border: 1px solid transparent; border-radius: 7px; background: var(--surface); cursor: grab; touch-action: pan-y; user-select: none; -webkit-tap-highlight-color: transparent; }
   .clipart-item:hover { border-color: var(--line-strong); background: var(--surface-2); }
   .clipart-item img { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
   .drag-ghost { position: fixed; z-index: 9999; width: 44px; height: 44px; display: grid; place-items: center; pointer-events: none; transform: translate(-50%, -50%); background: #fff; border: 1px solid #93a4bb; border-radius: 8px; box-shadow: 0 6px 18px rgba(17, 24, 39, .22); opacity: .9; }
@@ -1761,6 +1761,7 @@ const stickers = [];
 let iconPrintScale = 2;
 const clipartCache = new Map();
 let paletteDrag = null;
+let paletteTouchTap = null;
 let clipartSearchTerm = '';
 let busy = false;
 let statusBusy = false;
@@ -2829,6 +2830,13 @@ function addSticker(entry, point) {
 
 function startPaletteDrag(event, entry, button) {
   if (event.button !== undefined && event.button !== 0) return;
+  if (event.pointerType === 'touch') {
+    paletteTouchTap = {
+      entry, button, pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY,
+    };
+    return;
+  }
   if (paletteDrag) return;
   event.preventDefault();
   const ghost = document.createElement('div');
@@ -2867,6 +2875,16 @@ function onPalettePointerMove(event) {
 }
 
 function onPalettePointerUp(event) {
+  if (paletteTouchTap && event.pointerId === paletteTouchTap.pointerId) {
+    const tap = paletteTouchTap;
+    paletteTouchTap = null;
+    if (Math.hypot(event.clientX - tap.startX, event.clientY - tap.startY) <= 8
+        && tap.button.contains(event.target)) {
+      const { width, height } = targetSize();
+      addSticker(tap.entry, { x: width / 2, y: height / 2 });
+    }
+    return;
+  }
   if (!paletteDrag || event.pointerId !== paletteDrag.pointerId) return;
   event.preventDefault();
   const state = paletteDrag;
@@ -2888,6 +2906,7 @@ function onPalettePointerUp(event) {
 }
 
 function onPalettePointerCancel() {
+  paletteTouchTap = null;
   if (!paletteDrag) return;
   paletteDrag.ghost.remove();
   try { paletteDrag.button.releasePointerCapture(paletteDrag.pointerId); } catch (error) { /* ignore */ }
@@ -3453,6 +3472,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   let editorExportFailed = false;
   let iconPrintScale = 2;
   let paletteDrag = null;
+  let paletteTouchTap = null;
   const iconCache = new Map();
   let liveQrObject = null;
   let macroCounter = 1;
@@ -5511,6 +5531,13 @@ if (new URLSearchParams(location.search).has('selftest')) {
 
   function startEditorPaletteDrag(event, entry, button) {
     if (event.button !== undefined && event.button !== 0) return;
+    if (event.pointerType === 'touch') {
+      paletteTouchTap = {
+        entry, button, pointerId: event.pointerId,
+        startX: event.clientX, startY: event.clientY,
+      };
+      return;
+    }
     if (paletteDrag) onEditorPaletteCancel();
     event.preventDefault();
     document.querySelector('.editor-stage')?.classList.add('drag-target');
@@ -5546,6 +5573,15 @@ if (new URLSearchParams(location.search).has('selftest')) {
   }
 
   function onEditorPaletteUp(event) {
+    if (paletteTouchTap && event.pointerId === paletteTouchTap.pointerId) {
+      const tap = paletteTouchTap;
+      paletteTouchTap = null;
+      if (Math.hypot(event.clientX - tap.startX, event.clientY - tap.startY) <= 8
+          && tap.button.contains(event.target)) {
+        addEditorIcon(tap.entry, { x: W / 2, y: H / 2 });
+      }
+      return;
+    }
     if (!paletteDrag || event.pointerId !== paletteDrag.pointerId) return;
     event.preventDefault();
     const state = paletteDrag;
@@ -5579,6 +5615,7 @@ if (new URLSearchParams(location.search).has('selftest')) {
   }
 
   function onEditorPaletteCancel() {
+    paletteTouchTap = null;
     document.querySelector('.editor-stage')?.classList.remove('drag-target');
     if (!paletteDrag) return;
     paletteDrag.ghost.remove();
